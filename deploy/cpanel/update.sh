@@ -1,0 +1,33 @@
+#!/bin/bash
+# cPanel auto-deploy, run by a cron job every 5 minutes:
+#   [ -d $HOME/emotionworks/.git ] || git clone -q -b deploy --single-branch <repo url> $HOME/emotionworks; bash $HOME/emotionworks/update.sh >> $HOME/emotionworks-deploy.log 2>&1
+# Pulls the prebuilt `deploy` branch (made by .github/workflows/deploy-cpanel.yml), installs
+# production dependencies into the Node.js app's virtualenv and restarts the app. Quiet when
+# there is nothing new. Every run also pings the site, which keeps the app (and its scheduled
+# jobs) awake between visits.
+set -euo pipefail
+
+APP="$HOME/emotionworks"
+VENV="$HOME/nodevenv/emotionworks/20/bin/activate"
+SITE="https://emotionworksoy.com"
+cd "$APP"
+
+git fetch -q origin deploy
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/deploy)" ] || [ ! -e node_modules/.package-lock.json ]; then
+  if [ ! -f "$VENV" ]; then
+    echo "$(date -Is) waiting: create the Node.js app (root: emotionworks, Node 20) in cPanel first"
+    exit 0
+  fi
+  echo "$(date -Is) deploying $(git rev-parse --short origin/deploy)"
+  git reset -q --hard origin/deploy
+  # shellcheck disable=SC1090
+  source "$VENV"
+  npm install --omit=dev --no-audit --no-fund --loglevel=error
+  npx prisma generate >/dev/null
+  # Passenger/LiteSpeed restart; the next request starts the new build (app.cjs migrates first)
+  mkdir -p tmp && touch tmp/restart.txt
+  pkill -f "lsnode:$APP" || true
+  echo "$(date -Is) deployed $(cat BUILD_ID)"
+fi
+
+curl -s -o /dev/null --max-time 60 "$SITE/api/health" || true

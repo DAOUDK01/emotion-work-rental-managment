@@ -1,0 +1,44 @@
+name: Build cPanel bundle
+
+# Every push to main rebuilds the `deploy` branch: a prebuilt, self-contained copy of the
+# app (deploy/cpanel/assemble.mjs). The cPanel cron job (deploy/cpanel/update.sh) pulls
+# it every 5 minutes, installs dependencies and restarts the Node.js app.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-cpanel
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm --filter @emotionfix/api db:generate && pnpm build
+      - name: Assemble bundle
+        run: node deploy/cpanel/assemble.mjs "$RUNNER_TEMP/bundle" "$GITHUB_SHA"
+      - name: Push the deploy branch
+        working-directory: ${{ runner.temp }}/bundle
+        run: |
+          git init -q -b deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "cPanel bundle for ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" deploy

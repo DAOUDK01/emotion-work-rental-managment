@@ -15,6 +15,8 @@ const EnvSchema = z.object({
     .default('false')
     .transform((v) => v === 'true' || v === '1'),
   UPLOAD_DIR: z.string().default('./uploads'),
+  /** Built web app (apps/web/dist) to serve next to /api — single-process hosts like cPanel. */
+  WEB_DIST: z.string().optional().default(''),
   SEED_ADMIN_PASSWORD: z.string().default('ChangeMe!123'),
 
   WHATSAPP_VERIFY_TOKEN: z.string().optional().default(''),

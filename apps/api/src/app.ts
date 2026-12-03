@@ -1,9 +1,10 @@
+import path from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
-import { corsOrigins, isTest } from './env.js';
+import { corsOrigins, env, isTest } from './env.js';
 import { logger } from './logger.js';
 import { attachUser, blockAccountantWrites } from './middleware/auth.js';
 import { csrfProtect } from './middleware/csrf.js';
@@ -38,6 +39,28 @@ import { auditRouter } from './modules/audit/router.js';
 import { importRouter } from './modules/importer/router.js';
 import { gdprRouter } from './modules/gdpr/router.js';
 import { publicPrivacyPage } from './modules/gdpr/public-page.js';
+
+/**
+ * The built SPA, for hosts that run one Node process (cPanel) instead of nginx + API:
+ * same rules as apps/web/nginx.conf — hashed assets cached, every other non-/api path
+ * falls back to index.html (never cached, so a deploy shows up on the next load).
+ */
+function serveWebApp(app: express.Express, dir: string) {
+  app.use(
+    express.static(dir, {
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+        }
+      },
+    }),
+  );
+  app.get(/^(?!\/api(\/|$)).*/, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(dir, 'index.html'));
+  });
+}
 
 export function createApp() {
   const app = express();
@@ -110,6 +133,7 @@ export function createApp() {
   api.use('/gdpr', gdprRouter);
 
   app.use('/api', api);
+  if (env.WEB_DIST) serveWebApp(app, path.resolve(env.WEB_DIST));
   app.use((_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No such endpoint' } }));
   app.use(errorHandler);
   return app;
