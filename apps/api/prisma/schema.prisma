@@ -1,4 +1,4 @@
-// E Motion Works Oy — database schema (PostgreSQL 16)
+// E Motion Works Oy — database schema (MySQL 8 / MariaDB 10.11)
 // Money is ALWAYS integer cents (fields named *Cents). VAT rates are basis points (2550 = 25.5 %).
 // Business dates are DATE columns (Europe/Helsinki calendar dates).
 // Financial records are never hard-deleted: they carry a RecordStatus and are voided/cancelled.
@@ -8,9 +8,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 // ------------------------------------------------------------------
@@ -18,8 +17,8 @@ datasource db {
 // ------------------------------------------------------------------
 
 enum Role {
-  ADMIN      // Owner/Admin (Ahmed, Salman) — everything
-  STAFF      // Staff/Cashier — POS and entries, no settings or partner data
+  ADMIN // Owner/Admin (Ahmed, Salman) — everything
+  STAFF // Staff/Cashier — POS and entries, no settings or partner data
   ACCOUNTANT // read-only + exports
 }
 
@@ -29,16 +28,16 @@ enum Language {
 }
 
 model User {
-  id           Int       @id @default(autoincrement())
-  email        String    @unique
-  name         String
-  passwordHash String
-  role         Role      @default(STAFF)
-  language     Language  @default(EN)
-  active       Boolean   @default(true)
-  maxDiscountPct Int     @default(100) // POS: permission-controlled max discount for staff
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id             Int      @id @default(autoincrement())
+  email          String   @unique
+  name           String   @db.Text
+  passwordHash   String   @db.Text
+  role           Role     @default(STAFF)
+  language       Language @default(EN)
+  active         Boolean  @default(true)
+  maxDiscountPct Int      @default(100) // POS: permission-controlled max discount for staff
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   refreshTokens RefreshToken[]
   auditLogs     AuditLog[]
@@ -53,7 +52,7 @@ model RefreshToken {
   tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
-  userAgent String?
+  userAgent String?   @db.Text
   createdAt DateTime  @default(now())
 
   @@index([userId])
@@ -73,11 +72,11 @@ model Setting {
 }
 
 model VatRate {
-  id        Int     @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   rateBp    Int // 2550 = 25.5 %
   validFrom DateTime @db.Date
-  label     String?
-  isDefault Boolean @default(true) // default rate series vs special rates (0 % exempt etc.)
+  label     String?  @db.Text
+  isDefault Boolean  @default(true) // default rate series vs special rates (0 % exempt etc.)
 
   @@unique([rateBp, validFrom])
   @@map("vat_rates")
@@ -92,12 +91,12 @@ model TaxRate {
 }
 
 model Salary {
-  id         Int         @id @default(autoincrement())
-  holderId   Int // partner (MoneyHolder of kind PARTNER)
-  holder     MoneyHolder @relation(fields: [holderId], references: [id])
+  id           Int         @id @default(autoincrement())
+  holderId     Int // partner (MoneyHolder of kind PARTNER)
+  holder       MoneyHolder @relation(fields: [holderId], references: [id])
   monthlyCents Int
-  validFrom  DateTime    @db.Date
-  note       String?
+  validFrom    DateTime    @db.Date
+  note         String?     @db.Text
 
   @@index([holderId])
   @@map("salaries")
@@ -110,9 +109,9 @@ model Salary {
 model BusinessModel {
   id        Int     @id @default(autoincrement())
   code      String  @unique // RENTAL, REPAIR, SPARE_PARTS, UNIT_SALES, CONTRACT, ...
-  nameEn    String
-  nameFi    String
-  color     String? // chart colour override
+  nameEn    String  @db.Text
+  nameFi    String  @db.Text
+  color     String? @db.Text // chart colour override
   sortOrder Int     @default(0)
   active    Boolean @default(true)
   isSystem  Boolean @default(false) // seeded models cannot be deleted, only deactivated
@@ -156,7 +155,7 @@ model MoneyHolder {
 model PaymentMethod {
   id                Int     @id @default(autoincrement())
   name              String  @unique // Bank transfer, Card, MobilePay, Revolut, Wise, PayPal, Cash
-  nameFi            String?
+  nameFi            String? @db.Text
   active            Boolean @default(true)
   sortOrder         Int     @default(0)
   defaultVatInvoice Boolean @default(false) // default for "VAT invoice issued?" when this method chosen
@@ -171,7 +170,7 @@ model PaymentMethod {
 model ExpenseCategory {
   id        Int     @id @default(autoincrement())
   nameEn    String  @unique
-  nameFi    String?
+  nameFi    String? @db.Text
   active    Boolean @default(true)
   sortOrder Int     @default(0)
   isSystem  Boolean @default(false)
@@ -184,7 +183,7 @@ model ExpenseCategory {
 model UnitPrefix {
   id        Int     @id @default(autoincrement())
   prefix    String  @unique // EE, EE2, EW, FF
-  brandName String
+  brandName String  @db.Text
   active    Boolean @default(true)
 
   @@map("unit_prefixes")
@@ -212,33 +211,33 @@ enum UnitStatus {
 model Unit {
   id            Int          @id @default(autoincrement())
   code          String       @unique // EE2-251001 (prefix + purchase date YYMMDD, suffix -2 on collision)
-  brand         String // Ego Evo 2, Engwe ...
-  modelName     String? // free text, e.g. "EP2 Pro"
+  brand         String       @db.Text // Ego Evo 2, Engwe ...
+  modelName     String?      @db.Text // free text, e.g. "EP2 Pro"
   category      UnitCategory
-  inclusions    String? // "03 batteries and charger"
+  inclusions    String?      @db.Text // "03 batteries and charger"
   purchaseDate  DateTime?    @db.Date
-  sellerName    String?
+  sellerName    String?      @db.Text
   purchaseCents Int?
   ownerId       Int?
   owner         MoneyHolder? @relation("UnitOwner", fields: [ownerId], references: [id])
   paidById      Int?
   paidBy        MoneyHolder? @relation("UnitPaidBy", fields: [paidById], references: [id])
   status        UnitStatus   @default(AVAILABLE)
-  notes         String?
-  legacyName    String? // unit name as written in the old Excel
+  notes         String?      @db.Text
+  legacyName    String?      @db.Text // unit name as written in the old Excel
 
   soldCents        Int?
   soldDate         DateTime? @db.Date
   soldToCustomerId Int?
   soldToCustomer   Customer? @relation(fields: [soldToCustomerId], references: [id])
 
-  needsReview  Boolean @default(false)
-  reviewReason String?
-  active       Boolean @default(true)
+  needsReview   Boolean      @default(false)
+  reviewReason  String?      @db.Text
+  active        Boolean      @default(true)
   importBatchId Int?
-  importBatch  ImportBatch? @relation(fields: [importBatchId], references: [id])
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  importBatch   ImportBatch? @relation(fields: [importBatchId], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   entries        Entry[]
   rentals        Rental[]
@@ -266,16 +265,16 @@ enum CustomerType {
 model Customer {
   id         Int          @id @default(autoincrement())
   type       CustomerType @default(INDIVIDUAL)
-  name       String
-  businessId String? // Y-tunnus for business customers
-  email      String?
-  phone      String? // personal data — API exposes to admins only (GDPR)
-  address    String?
-  postalCode String?
-  city       String?
+  name       String       @db.VarChar(255)
+  businessId String?      @db.Text // Y-tunnus for business customers
+  email      String?      @db.Text
+  phone      String?      @db.Text // personal data — API exposes to admins only (GDPR)
+  address    String?      @db.Text
+  postalCode String?      @db.Text
+  city       String?      @db.Text
   country    String       @default("FI")
   language   Language     @default(EN)
-  notes      String?
+  notes      String?      @db.Text
   archived   Boolean      @default(false)
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
@@ -295,10 +294,10 @@ model Customer {
 
 model Supplier {
   id      Int     @id @default(autoincrement())
-  name    String  @unique
-  contact String?
-  email   String?
-  notes   String?
+  name    String  @unique @db.VarChar(255)
+  contact String? @db.Text
+  email   String? @db.Text
+  notes   String? @db.Text
   active  Boolean @default(true)
 
   products       Product[]
@@ -318,26 +317,26 @@ enum BarcodeType {
 }
 
 model Product {
-  id              Int      @id @default(autoincrement())
-  sku             String   @unique
-  nameEn          String
-  nameFi          String?
-  category        String?
-  brand           String?
-  compatibleUnits String? // free text: which unit models this part fits
+  id              Int       @id @default(autoincrement())
+  sku             String    @unique
+  nameEn          String    @db.VarChar(255)
+  nameFi          String?   @db.Text
+  category        String?   @db.Text
+  brand           String?   @db.Text
+  compatibleUnits String?   @db.Text // free text: which unit models this part fits
   costCents       Int? // last purchase cost
   priceCents      Int // selling price WITHOUT VAT (net); VAT is added on top at the till
   wholesaleCents  Int? // future: wholesale price list
-  vatRateBp       Int      @default(2550)
-  trackStock      Boolean  @default(true) // services (labour) = false
-  reorderLevel    Int      @default(0)
-  location        String? // shelf
+  vatRateBp       Int       @default(2550)
+  trackStock      Boolean   @default(true) // services (labour) = false
+  reorderLevel    Int       @default(0)
+  location        String?   @db.Text // shelf
   supplierId      Int?
   supplier        Supplier? @relation(fields: [supplierId], references: [id])
   imageId         Int?
-  active          Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  active          Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   barcodes       ProductBarcode[]
   stockMovements StockMovement[]
@@ -374,29 +373,29 @@ enum StockMoveType {
 }
 
 model StockMovement {
-  id            Int           @id @default(autoincrement())
-  productId     Int
-  product       Product       @relation(fields: [productId], references: [id])
-  type          StockMoveType
-  qty           Int // signed: +receive, −sale
-  unitCostCents Int? // cost per unit for PURCHASE/IMPORT
-  shippingCents Int? // future landed cost components (import from China)
-  customsCents  Int?
+  id             Int           @id @default(autoincrement())
+  productId      Int
+  product        Product       @relation(fields: [productId], references: [id])
+  type           StockMoveType
+  qty            Int // signed: +receive, −sale
+  unitCostCents  Int? // cost per unit for PURCHASE/IMPORT
+  shippingCents  Int? // future landed cost components (import from China)
+  customsCents   Int?
   importVatCents Int?
-  reason        String? // required for ADJUSTMENT (service layer enforces)
-  supplierId    Int?
-  supplier      Supplier?     @relation(fields: [supplierId], references: [id])
-  unitId        Int? // REPAIR_USE on this unit
-  unit          Unit?         @relation(fields: [unitId], references: [id])
-  saleLineId    Int?
-  saleLine      SaleLine?     @relation(fields: [saleLineId], references: [id])
-  expenseId     Int?
-  expense       Expense?      @relation(fields: [expenseId], references: [id])
-  creditNoteId  Int?
-  creditNote    CreditNote?   @relation(fields: [creditNoteId], references: [id])
-  createdById   Int?
-  createdAt     DateTime      @default(now())
-  notes         String?
+  reason         String?       @db.Text // required for ADJUSTMENT (service layer enforces)
+  supplierId     Int?
+  supplier       Supplier?     @relation(fields: [supplierId], references: [id])
+  unitId         Int? // REPAIR_USE on this unit
+  unit           Unit?         @relation(fields: [unitId], references: [id])
+  saleLineId     Int?
+  saleLine       SaleLine?     @relation(fields: [saleLineId], references: [id])
+  expenseId      Int?
+  expense        Expense?      @relation(fields: [expenseId], references: [id])
+  creditNoteId   Int?
+  creditNote     CreditNote?   @relation(fields: [creditNoteId], references: [id])
+  createdById    Int?
+  createdAt      DateTime      @default(now())
+  notes          String?       @db.Text
 
   @@index([productId, createdAt])
   @@map("stock_movements")
@@ -427,24 +426,24 @@ enum RecordStatus {
 }
 
 model Entry {
-  id          Int           @id @default(autoincrement())
-  entryDate   DateTime      @db.Date
-  modelId     Int
-  model       BusinessModel @relation(fields: [modelId], references: [id])
-  unitId      Int?
-  unit        Unit?         @relation(fields: [unitId], references: [id])
-  customerId  Int?
-  customer    Customer?     @relation(fields: [customerId], references: [id])
-  customerName String? // free-text customer when no customer record exists
-  description String?
+  id           Int           @id @default(autoincrement())
+  entryDate    DateTime      @db.Date
+  modelId      Int
+  model        BusinessModel @relation(fields: [modelId], references: [id])
+  unitId       Int?
+  unit         Unit?         @relation(fields: [unitId], references: [id])
+  customerId   Int?
+  customer     Customer?     @relation(fields: [customerId], references: [id])
+  customerName String?       @db.Text // free-text customer when no customer record exists
+  description  String?       @db.Text
 
-  grossCents    Int // amount AFTER discount, VAT-inclusive when vatInvoice
-  discountCents Int     @default(0)
-  discountReason String?
-  vatInvoice    Boolean @default(false) // "VAT invoice issued?" — accountant must confirm non-invoiced income
-  vatRateBp     Int     @default(2550)
-  vatCents      Int     @default(0) // 0 when vatInvoice=false (non-VAT income)
-  netCents      Int // = gross − vat (equals gross for non-VAT income)
+  grossCents     Int // amount AFTER discount, VAT-inclusive when vatInvoice
+  discountCents  Int     @default(0)
+  discountReason String? @db.Text
+  vatInvoice     Boolean @default(false) // "VAT invoice issued?" — accountant must confirm non-invoiced income
+  vatRateBp      Int     @default(2550)
+  vatCents       Int     @default(0) // 0 when vatInvoice=false (non-VAT income)
+  netCents       Int // = gross − vat (equals gross for non-VAT income)
 
   labourCents Int? // repair breakdown (from WhatsApp "labour 50 parts 30")
   partsCents  Int?
@@ -457,11 +456,11 @@ model Entry {
 
   segment CustomerType @default(INDIVIDUAL) // customer segment snapshot for filters
 
-  source        EntrySource  @default(WEB)
-  status        RecordStatus @default(ACTIVE)
-  voidReason    String?
-  needsReview   Boolean      @default(false)
-  reviewReason  String?
+  source       EntrySource  @default(WEB)
+  status       RecordStatus @default(ACTIVE)
+  voidReason   String?      @db.Text
+  needsReview  Boolean      @default(false)
+  reviewReason String?      @db.Text
 
   saleId    Int?     @unique
   sale      Sale?    @relation(fields: [saleId], references: [id])
@@ -470,7 +469,7 @@ model Entry {
   invoiceId Int?     @unique
   invoice   Invoice? @relation(fields: [invoiceId], references: [id])
 
-  whatsappMessageId Int? @unique
+  whatsappMessageId Int?         @unique
   importBatchId     Int?
   importBatch       ImportBatch? @relation(fields: [importBatchId], references: [id])
 
@@ -504,8 +503,8 @@ model Payment {
   saleId       Int?
   sale         Sale?          @relation(fields: [saleId], references: [id])
   changeCents  Int? // cash change given (POS)
-  reference    String?
-  note         String?
+  reference    String?        @db.Text
+  note         String?        @db.Text
   status       RecordStatus   @default(ACTIVE)
   createdById  Int?
   createdAt    DateTime       @default(now())
@@ -527,32 +526,32 @@ enum SaleStatus {
 }
 
 model Sale {
-  id             Int           @id @default(autoincrement())
-  number         String        @unique // receipt number R-000123
-  businessDate   DateTime      @db.Date // Z-report day
-  modelId        Int
-  model          BusinessModel @relation(fields: [modelId], references: [id])
-  customerId     Int?
-  customer       Customer?     @relation(fields: [customerId], references: [id])
-  unitId         Int?
-  unit           Unit?         @relation(fields: [unitId], references: [id])
-  status         SaleStatus    @default(PARKED)
-  cartDiscountCents Int        @default(0)
-  cartDiscountReason String?
+  id                 Int           @id @default(autoincrement())
+  number             String        @unique // receipt number R-000123
+  businessDate       DateTime      @db.Date // Z-report day
+  modelId            Int
+  model              BusinessModel @relation(fields: [modelId], references: [id])
+  customerId         Int?
+  customer           Customer?     @relation(fields: [customerId], references: [id])
+  unitId             Int?
+  unit               Unit?         @relation(fields: [unitId], references: [id])
+  status             SaleStatus    @default(PARKED)
+  cartDiscountCents  Int           @default(0)
+  cartDiscountReason String?       @db.Text
   // true = unit prices / discounts are WITHOUT VAT and VAT is added on top (every sale since
   // the "VAT on top" change); false = older sales priced VAT-inclusive.
-  pricesExclVat  Boolean      @default(true)
-  totalGrossCents Int          @default(0)
-  totalVatCents   Int          @default(0)
-  totalNetCents   Int          @default(0)
-  notes          String?
-  refundOfId     Int?
-  refundOf       Sale?         @relation("SaleRefund", fields: [refundOfId], references: [id])
-  refunds        Sale[]        @relation("SaleRefund")
-  completedAt    DateTime?
-  createdById    Int?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  pricesExclVat      Boolean       @default(true)
+  totalGrossCents    Int           @default(0)
+  totalVatCents      Int           @default(0)
+  totalNetCents      Int           @default(0)
+  notes              String?       @db.Text
+  refundOfId         Int?
+  refundOf           Sale?         @relation("SaleRefund", fields: [refundOfId], references: [id])
+  refunds            Sale[]        @relation("SaleRefund")
+  completedAt        DateTime?
+  createdById        Int?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   lines       SaleLine[]
   payments    Payment[]
@@ -570,11 +569,11 @@ model SaleLine {
   sale           Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
   productId      Int?
   product        Product? @relation(fields: [productId], references: [id])
-  description    String
+  description    String   @db.Text
   qty            Decimal  @db.Decimal(10, 2)
   unitPriceCents Int // per unit before line discount: net if sale.pricesExclVat, else gross
   discountCents  Int      @default(0) // per line, absolute
-  discountReason String?
+  discountReason String?  @db.Text
   vatRateBp      Int
   lineGrossCents Int // after discount, VAT-inclusive
   lineVatCents   Int
@@ -600,35 +599,35 @@ enum InvoiceStatus {
 }
 
 model Invoice {
-  id              Int           @id @default(autoincrement())
-  number          Int           @unique // sequential, no gaps (NumberSequence)
-  numberFormatted String        @unique // e.g. "2026-0001"
+  id              Int            @id @default(autoincrement())
+  number          Int            @unique // sequential, no gaps (NumberSequence)
+  numberFormatted String         @unique // e.g. "2026-0001"
   customerId      Int
-  customer        Customer      @relation(fields: [customerId], references: [id])
+  customer        Customer       @relation(fields: [customerId], references: [id])
   modelId         Int?
   model           BusinessModel? @relation(fields: [modelId], references: [id])
   unitId          Int?
-  unit            Unit?         @relation(fields: [unitId], references: [id])
+  unit            Unit?          @relation(fields: [unitId], references: [id])
   rentalId        Int?
-  rental          Rental?       @relation(fields: [rentalId], references: [id])
-  language        Language      @default(EN)
-  issueDate       DateTime      @db.Date
-  deliveryDate    DateTime?     @db.Date
-  periodText      String? // rental period on the invoice
-  dueDate         DateTime      @db.Date
-  termsDays       Int           @default(14)
-  referenceNumber String // Finnish viitenumero with check digit
-  status          InvoiceStatus @default(DRAFT)
-  totalGrossCents Int           @default(0)
-  totalVatCents   Int           @default(0)
-  totalNetCents   Int           @default(0)
-  paidCents       Int           @default(0) // cached from payments
-  notes           String?
+  rental          Rental?        @relation(fields: [rentalId], references: [id])
+  language        Language       @default(EN)
+  issueDate       DateTime       @db.Date
+  deliveryDate    DateTime?      @db.Date
+  periodText      String?        @db.Text // rental period on the invoice
+  dueDate         DateTime       @db.Date
+  termsDays       Int            @default(14)
+  referenceNumber String         @db.Text // Finnish viitenumero with check digit
+  status          InvoiceStatus  @default(DRAFT)
+  totalGrossCents Int            @default(0)
+  totalVatCents   Int            @default(0)
+  totalNetCents   Int            @default(0)
+  paidCents       Int            @default(0) // cached from payments
+  notes           String?        @db.Text
   sentAt          DateTime?
-  emailedTo       String?
+  emailedTo       String?        @db.Text
   createdById     Int?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   lines       InvoiceLine[]
   payments    Payment[]
@@ -647,11 +646,11 @@ model InvoiceLine {
   invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   productId      Int?
   product        Product? @relation(fields: [productId], references: [id])
-  description    String
+  description    String   @db.Text
   qty            Decimal  @db.Decimal(10, 2)
   unitPriceCents Int
   discountCents  Int      @default(0)
-  discountReason String?
+  discountReason String?  @db.Text
   vatRateBp      Int
   lineGrossCents Int
   lineVatCents   Int
@@ -672,7 +671,7 @@ model CreditNote {
   saleId          Int?
   sale            Sale?    @relation(fields: [saleId], references: [id])
   issueDate       DateTime @db.Date
-  reason          String
+  reason          String   @db.Text
   totalGrossCents Int
   totalVatCents   Int
   totalNetCents   Int
@@ -692,7 +691,7 @@ model CreditNoteLine {
   creditNote     CreditNote @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
   productId      Int?
   product        Product?   @relation(fields: [productId], references: [id])
-  description    String
+  description    String     @db.Text
   qty            Decimal    @db.Decimal(10, 2)
   unitPriceCents Int
   vatRateBp      Int
@@ -708,33 +707,33 @@ model CreditNoteLine {
 // ------------------------------------------------------------------
 
 model Rental {
-  id           Int           @id @default(autoincrement())
-  unitId       Int
-  unit         Unit          @relation(fields: [unitId], references: [id])
-  customerId   Int?
-  customer     Customer?     @relation(fields: [customerId], references: [id])
-  customerName String? // as recorded when no customer card
-  handOverDate DateTime?     @db.Date
-  startDate    DateTime      @db.Date
-  endDate      DateTime?     @db.Date
-  periodText   String? // "01.09 TO 30.09" as recorded
-  amountCents  Int
-  depositCents Int           @default(0)
-  recurring    Boolean       @default(false) // monthly rental: generate next period
-  parentId     Int?
-  parent       Rental?       @relation("RentalSeries", fields: [parentId], references: [id])
-  children     Rental[]      @relation("RentalSeries")
-  agreementSigned Boolean    @default(false)
-  notes        String?
-  status       RecordStatus  @default(ACTIVE)
-  needsReview  Boolean       @default(false)
-  reviewReason String?
-  source       EntrySource   @default(WEB)
-  importBatchId Int?
-  importBatch  ImportBatch?  @relation(fields: [importBatchId], references: [id])
-  createdById  Int?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id              Int          @id @default(autoincrement())
+  unitId          Int
+  unit            Unit         @relation(fields: [unitId], references: [id])
+  customerId      Int?
+  customer        Customer?    @relation(fields: [customerId], references: [id])
+  customerName    String?      @db.Text // as recorded when no customer card
+  handOverDate    DateTime?    @db.Date
+  startDate       DateTime     @db.Date
+  endDate         DateTime?    @db.Date
+  periodText      String?      @db.Text // "01.09 TO 30.09" as recorded
+  amountCents     Int
+  depositCents    Int          @default(0)
+  recurring       Boolean      @default(false) // monthly rental: generate next period
+  parentId        Int?
+  parent          Rental?      @relation("RentalSeries", fields: [parentId], references: [id])
+  children        Rental[]     @relation("RentalSeries")
+  agreementSigned Boolean      @default(false)
+  notes           String?      @db.Text
+  status          RecordStatus @default(ACTIVE)
+  needsReview     Boolean      @default(false)
+  reviewReason    String?      @db.Text
+  source          EntrySource  @default(WEB)
+  importBatchId   Int?
+  importBatch     ImportBatch? @relation(fields: [importBatchId], references: [id])
+  createdById     Int?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   entry       Entry? // the income row (holds amount/status/received-by/VAT)
   invoices    Invoice[]
@@ -749,37 +748,37 @@ model Rental {
 // ------------------------------------------------------------------
 
 model Expense {
-  id          Int             @id @default(autoincrement())
-  expenseDate DateTime?       @db.Date // nullable: the old records often lack dates
-  categoryId  Int
-  category    ExpenseCategory @relation(fields: [categoryId], references: [id])
-  description String
-  vendor      String?
-  qtyText     String? // "5 items", "10 pcs" — as recorded
-  grossCents  Int? // nullable: source rows sometimes miss amounts (flagged needsReview)
-  vatRateBp   Int             @default(2550)
-  hasValidReceipt Boolean     @default(false)
-  businessUsePct  Int         @default(100)
-  reclaimableVatCents Int     @default(0) // snapshot, recomputed by the service on change
-  paidById    Int?
-  paidBy      MoneyHolder?    @relation("ExpensePaidBy", fields: [paidById], references: [id])
-  jointReinvested Boolean     @default(false) // funded from rental income -> joint 50/50 investment
-  unitId      Int?
-  unit        Unit?           @relation(fields: [unitId], references: [id])
-  productId   Int? // receiving into stock
-  product     Product?        @relation(fields: [productId], references: [id])
-  purchasedFor String? // "Muaz", "General use" — as recorded
-  notes       String?
-  status      RecordStatus    @default(ACTIVE)
-  voidReason  String?
-  needsReview Boolean         @default(false)
-  reviewReason String?
-  source      EntrySource     @default(WEB)
-  importBatchId Int?
-  importBatch ImportBatch?    @relation(fields: [importBatchId], references: [id])
-  createdById Int?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id                  Int             @id @default(autoincrement())
+  expenseDate         DateTime?       @db.Date // nullable: the old records often lack dates
+  categoryId          Int
+  category            ExpenseCategory @relation(fields: [categoryId], references: [id])
+  description         String          @db.Text
+  vendor              String?         @db.Text
+  qtyText             String?         @db.Text // "5 items", "10 pcs" — as recorded
+  grossCents          Int? // nullable: source rows sometimes miss amounts (flagged needsReview)
+  vatRateBp           Int             @default(2550)
+  hasValidReceipt     Boolean         @default(false)
+  businessUsePct      Int             @default(100)
+  reclaimableVatCents Int             @default(0) // snapshot, recomputed by the service on change
+  paidById            Int?
+  paidBy              MoneyHolder?    @relation("ExpensePaidBy", fields: [paidById], references: [id])
+  jointReinvested     Boolean         @default(false) // funded from rental income -> joint 50/50 investment
+  unitId              Int?
+  unit                Unit?           @relation(fields: [unitId], references: [id])
+  productId           Int? // receiving into stock
+  product             Product?        @relation(fields: [productId], references: [id])
+  purchasedFor        String?         @db.Text // "Muaz", "General use" — as recorded
+  notes               String?         @db.Text
+  status              RecordStatus    @default(ACTIVE)
+  voidReason          String?         @db.Text
+  needsReview         Boolean         @default(false)
+  reviewReason        String?         @db.Text
+  source              EntrySource     @default(WEB)
+  importBatchId       Int?
+  importBatch         ImportBatch?    @relation(fields: [importBatchId], references: [id])
+  createdById         Int?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
 
   attachments    Attachment[] // receipt photos
   stockMovements StockMovement[]
@@ -803,40 +802,40 @@ enum InvestmentCategory {
 }
 
 model Investment {
-  id         Int                @id @default(autoincrement())
-  date       DateTime           @db.Date
-  holderId   Int? // Ahmed or Salman; null when isJoint
-  holder     MoneyHolder?       @relation(fields: [holderId], references: [id])
-  isJoint    Boolean            @default(false) // joint (reinvested) 50/50
-  category   InvestmentCategory
+  id          Int                @id @default(autoincrement())
+  date        DateTime           @db.Date
+  holderId    Int? // Ahmed or Salman; null when isJoint
+  holder      MoneyHolder?       @relation(fields: [holderId], references: [id])
+  isJoint     Boolean            @default(false) // joint (reinvested) 50/50
+  category    InvestmentCategory
   amountCents Int
-  expenseId  Int?
-  expense    Expense?           @relation(fields: [expenseId], references: [id])
-  unitId     Int?
-  unit       Unit?              @relation(fields: [unitId], references: [id])
-  note       String?
-  auto       Boolean            @default(false) // created automatically from an expense/unit purchase
-  status     RecordStatus       @default(ACTIVE)
-  source     EntrySource        @default(WEB)
+  expenseId   Int?
+  expense     Expense?           @relation(fields: [expenseId], references: [id])
+  unitId      Int?
+  unit        Unit?              @relation(fields: [unitId], references: [id])
+  note        String?            @db.Text
+  auto        Boolean            @default(false) // created automatically from an expense/unit purchase
+  status      RecordStatus       @default(ACTIVE)
+  source      EntrySource        @default(WEB)
   createdById Int?
-  createdAt  DateTime           @default(now())
+  createdAt   DateTime           @default(now())
 
   @@index([date])
   @@map("investments")
 }
 
 model CashHandover {
-  id          Int          @id @default(autoincrement())
-  date        DateTime     @db.Date
+  id           Int          @id @default(autoincrement())
+  date         DateTime     @db.Date
   fromHolderId Int
-  fromHolder  MoneyHolder  @relation("HandoverFrom", fields: [fromHolderId], references: [id])
-  toHolderId  Int // normally Company Account
-  toHolder    MoneyHolder  @relation("HandoverTo", fields: [toHolderId], references: [id])
-  amountCents Int
-  note        String?
-  status      RecordStatus @default(ACTIVE)
-  createdById Int?
-  createdAt   DateTime     @default(now())
+  fromHolder   MoneyHolder  @relation("HandoverFrom", fields: [fromHolderId], references: [id])
+  toHolderId   Int // normally Company Account
+  toHolder     MoneyHolder  @relation("HandoverTo", fields: [toHolderId], references: [id])
+  amountCents  Int
+  note         String?      @db.Text
+  status       RecordStatus @default(ACTIVE)
+  createdById  Int?
+  createdAt    DateTime     @default(now())
 
   @@index([date])
   @@map("cash_handovers")
@@ -850,7 +849,7 @@ model DiscountRecord {
   id          Int            @id @default(autoincrement())
   date        DateTime       @db.Date
   amountCents Int
-  reason      String? // promotion name
+  reason      String?        @db.Text // promotion name
   modelId     Int?
   model       BusinessModel? @relation(fields: [modelId], references: [id])
   entryId     Int?
@@ -878,16 +877,16 @@ enum WaStatus {
 }
 
 model WhatsAppMessage {
-  id          Int      @id @default(autoincrement())
-  waMessageId String   @unique // Meta message id — idempotency for duplicate webhook deliveries
+  id          Int       @id @default(autoincrement())
+  waMessageId String    @unique // Meta message id — idempotency for duplicate webhook deliveries
   senderPhone String
-  senderName  String?
-  rawText     String
-  receivedAt  DateTime @default(now())
-  status      WaStatus @default(RECEIVED)
+  senderName  String?   @db.Text
+  rawText     String    @db.Text
+  receivedAt  DateTime  @default(now())
+  status      WaStatus  @default(RECEIVED)
   parsed      Json?
-  errorText   String?
-  replyText   String?
+  errorText   String?   @db.Text
+  replyText   String?   @db.Text
   repliedAt   DateTime?
   processedAt DateTime?
   undoneAt    DateTime?
@@ -914,20 +913,20 @@ enum ClaimStatus {
 model WarrantyClaim {
   id            Int         @id @default(autoincrement())
   caseNumber    String      @unique // WC-2026-0001
-  company       String // warranty/insurance company
+  company       String      @db.Text // warranty/insurance company
   customerId    Int?
   customer      Customer?   @relation(fields: [customerId], references: [id])
   unitId        Int?
   unit          Unit?       @relation(fields: [unitId], references: [id])
   productId     Int?
   product       Product?    @relation(fields: [productId], references: [id])
-  description   String
+  description   String      @db.Text
   status        ClaimStatus @default(OPEN)
   claimedCents  Int?
   approvedCents Int?
   submittedAt   DateTime?   @db.Date
   decidedAt     DateTime?   @db.Date
-  notes         String?
+  notes         String?     @db.Text
   createdById   Int?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -941,8 +940,8 @@ model Contract {
   id         Int       @id @default(autoincrement())
   customerId Int // the contracting company (business customer)
   customer   Customer  @relation(fields: [customerId], references: [id])
-  name       String // "Ryde Finland maintenance 2027"
-  terms      String?
+  name       String    @db.Text // "Ryde Finland maintenance 2027"
+  terms      String?   @db.Text
   ratesJson  Json? // e.g. { "perRepair": 2500, "perHour": 4500 } in cents
   startDate  DateTime  @db.Date
   endDate    DateTime? @db.Date
@@ -955,18 +954,18 @@ model Contract {
 }
 
 model ContractJob {
-  id          Int      @id @default(autoincrement())
+  id          Int       @id @default(autoincrement())
   contractId  Int
-  contract    Contract @relation(fields: [contractId], references: [id])
-  date        DateTime @db.Date
-  vehicleRef  String // contractor's vehicle id (e.g. Ryde QR code)
-  description String
-  hours       Decimal? @db.Decimal(6, 2)
+  contract    Contract  @relation(fields: [contractId], references: [id])
+  date        DateTime  @db.Date
+  vehicleRef  String    @db.Text // contractor's vehicle id (e.g. Ryde QR code)
+  description String    @db.Text
+  hours       Decimal?  @db.Decimal(6, 2)
   amountCents Int
   invoiceId   Int? // set when billed on a monthly invoice
   invoicedAt  DateTime?
   createdById Int?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   @@index([contractId, date])
   @@map("contract_jobs")
@@ -977,14 +976,14 @@ model ContractJob {
 // ------------------------------------------------------------------
 
 model Attachment {
-  id         Int      @id @default(autoincrement())
-  fileName   String
-  mimeType   String
-  sizeBytes  Int
-  path       String // relative to UPLOAD_DIR
-  sha256     String?
+  id           Int      @id @default(autoincrement())
+  fileName     String   @db.Text
+  mimeType     String   @db.Text
+  sizeBytes    Int
+  path         String   @db.Text // relative to UPLOAD_DIR
+  sha256       String?  @db.Text
   uploadedById Int?
-  createdAt  DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   unitId     Int?
   unit       Unit?          @relation(fields: [unitId], references: [id])
@@ -1008,12 +1007,12 @@ model AuditLog {
   id       Int      @id @default(autoincrement())
   userId   Int?
   user     User?    @relation(fields: [userId], references: [id])
-  action   String // CREATE / UPDATE / DELETE / VOID / LOGIN / ...
+  action   String   @db.Text // CREATE / UPDATE / DELETE / VOID / LOGIN / ...
   entity   String // table name
   entityId String?
   before   Json?
   after    Json?
-  ip       String?
+  ip       String?  @db.Text
   at       DateTime @default(now())
 
   @@index([entity, entityId])
@@ -1034,7 +1033,7 @@ model SyncLog {
   finishedAt DateTime?
   status     SyncStatus @default(RUNNING)
   rowsSynced Int?
-  error      String?
+  error      String?    @db.Text
 
   @@index([target, startedAt])
   @@map("sync_log")
@@ -1048,12 +1047,12 @@ enum EmailStatus {
 
 model EmailOutbox {
   id           Int         @id @default(autoincrement())
-  toAddress    String
-  subject      String
-  bodyHtml     String
+  toAddress    String      @db.Text
+  subject      String      @db.Text
+  bodyHtml     String      @db.Text
   attachmentId Int?
   status       EmailStatus @default(PENDING)
-  error        String?
+  error        String?     @db.Text
   sentAt       DateTime?
   createdAt    DateTime    @default(now())
 
@@ -1062,7 +1061,7 @@ model EmailOutbox {
 
 model ImportBatch {
   id          Int      @id @default(autoincrement())
-  fileName    String
+  fileName    String   @db.Text
   importedAt  DateTime @default(now())
   createdById Int?
   summary     Json // counts per table, reconciliation numbers
@@ -1081,4 +1080,33 @@ model NumberSequence {
   nextValue Int    @default(1)
 
   @@map("number_sequences")
+}
+
+// ------------------------------------------------------------------
+// Background jobs (src/jobs/runner.ts) — a small MySQL-backed queue
+// ------------------------------------------------------------------
+
+/// One queued run of a job handler. Kept after it finishes (doneAt/failedAt) for 14 days.
+model Job {
+  id          Int       @id @default(autoincrement())
+  queue       String    @db.VarChar(64) // handler name: whatsapp-reply, email-outbox, ...
+  data        Json?
+  attempts    Int       @default(0)
+  runAt       DateTime  @default(now()) // not before (retry backoff)
+  lockedUntil DateTime? // claimed by a worker until then; a crashed run is picked up again after it
+  lastError   String?   @db.Text
+  doneAt      DateTime?
+  failedAt    DateTime? // retries used up
+  createdAt   DateTime  @default(now())
+
+  @@index([doneAt, failedAt, runAt])
+  @@map("jobs")
+}
+
+/// When each recurring job last fired; claimed atomically so two app processes never both run it.
+model JobSchedule {
+  name      String   @id @db.VarChar(64)
+  lastRunAt DateTime
+
+  @@map("job_schedules")
 }

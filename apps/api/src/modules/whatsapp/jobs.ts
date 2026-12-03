@@ -17,7 +17,7 @@ const GRAPH_VERSION = 'v21.0';
 /**
  * Send one text message. Returns true when it actually went out through the API,
  * false in dev mode (no token / phone number id configured).
- * Throws on an API failure so pg-boss retries the job.
+ * Throws on an API failure so the job runner retries it.
  */
 export async function sendWhatsAppText(to: string, body: string): Promise<boolean> {
   if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {

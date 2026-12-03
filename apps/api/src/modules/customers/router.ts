@@ -45,9 +45,9 @@ customersRouter.get('/', validate({ query: ListCustomersQuery }), async (req, re
     if (query.archived !== undefined) where.archived = query.archived === 'true';
     if (query.q) {
       where.OR = [
-        { name: { contains: query.q, mode: 'insensitive' } },
-        { email: { contains: query.q, mode: 'insensitive' } },
-        { businessId: { contains: query.q, mode: 'insensitive' } },
+        { name: { contains: query.q } },
+        { email: { contains: query.q } },
+        { businessId: { contains: query.q } },
       ];
     }
 

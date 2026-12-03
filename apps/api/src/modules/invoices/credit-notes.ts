@@ -108,10 +108,10 @@ export async function listCreditNotes(q: ListCreditNotesQueryT) {
   if (q.q) {
     and.push({
       OR: [
-        { numberFormatted: { contains: q.q, mode: 'insensitive' } },
-        { reason: { contains: q.q, mode: 'insensitive' } },
-        { invoice: { is: { numberFormatted: { contains: q.q, mode: 'insensitive' } } } },
-        { invoice: { is: { customer: { is: { name: { contains: q.q, mode: 'insensitive' } } } } } },
+        { numberFormatted: { contains: q.q } },
+        { reason: { contains: q.q } },
+        { invoice: { is: { numberFormatted: { contains: q.q } } } },
+        { invoice: { is: { customer: { is: { name: { contains: q.q } } } } } },
       ],
     });
   }

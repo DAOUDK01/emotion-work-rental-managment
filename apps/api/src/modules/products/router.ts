@@ -54,15 +54,15 @@ productsRouter.get('/', readRoles, validate({ query: ProductListQuery }), async 
     const query = req.query as unknown as z.infer<typeof ProductListQuery>;
     const where: Prisma.ProductWhereInput = {};
     if (query.active !== undefined) where.active = query.active;
-    if (query.category) where.category = { equals: query.category, mode: 'insensitive' };
+    if (query.category) where.category = { equals: query.category };
     if (query.q) {
       where.OR = [
-        { sku: { contains: query.q, mode: 'insensitive' } },
-        { nameEn: { contains: query.q, mode: 'insensitive' } },
-        { nameFi: { contains: query.q, mode: 'insensitive' } },
-        { brand: { contains: query.q, mode: 'insensitive' } },
-        { compatibleUnits: { contains: query.q, mode: 'insensitive' } },
-        { barcodes: { some: { barcode: { contains: query.q, mode: 'insensitive' } } } },
+        { sku: { contains: query.q } },
+        { nameEn: { contains: query.q } },
+        { nameFi: { contains: query.q } },
+        { brand: { contains: query.q } },
+        { compatibleUnits: { contains: query.q } },
+        { barcodes: { some: { barcode: { contains: query.q } } } },
       ];
     }
 

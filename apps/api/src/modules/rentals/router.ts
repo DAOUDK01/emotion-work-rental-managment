@@ -65,11 +65,11 @@ rentalsRouter.get('/', validate({ query: ListRentalsQuery }), async (req, res, n
     }
     if (query.q) {
       where.OR = [
-        { customerName: { contains: query.q, mode: 'insensitive' } },
-        { periodText: { contains: query.q, mode: 'insensitive' } },
-        { notes: { contains: query.q, mode: 'insensitive' } },
-        { unit: { is: { code: { contains: query.q, mode: 'insensitive' } } } },
-        { customer: { is: { name: { contains: query.q, mode: 'insensitive' } } } },
+        { customerName: { contains: query.q } },
+        { periodText: { contains: query.q } },
+        { notes: { contains: query.q } },
+        { unit: { is: { code: { contains: query.q } } } },
+        { customer: { is: { name: { contains: query.q } } } },
       ];
     }
 

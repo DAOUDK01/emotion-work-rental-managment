@@ -11,7 +11,6 @@ const path = require('node:path');
 const env = process.env;
 env.NODE_ENV ||= 'production';
 env.COOKIE_SECURE ||= 'true';
-env.DIRECT_URL ||= env.DATABASE_URL;
 env.WEB_DIST ||= path.join(__dirname, 'web');
 env.UPLOAD_DIR ||= path.join(os.homedir(), 'emotionworks-uploads');
 

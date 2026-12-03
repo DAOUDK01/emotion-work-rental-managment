@@ -83,10 +83,10 @@ function buildListWhere(q: ListInvoicesQueryT, today: ISODate): Prisma.InvoiceWh
   if (q.q) {
     and.push({
       OR: [
-        { numberFormatted: { contains: q.q, mode: 'insensitive' } },
+        { numberFormatted: { contains: q.q } },
         { referenceNumber: { contains: q.q } },
-        { notes: { contains: q.q, mode: 'insensitive' } },
-        { customer: { is: { name: { contains: q.q, mode: 'insensitive' } } } },
+        { notes: { contains: q.q } },
+        { customer: { is: { name: { contains: q.q } } } },
       ],
     });
   }

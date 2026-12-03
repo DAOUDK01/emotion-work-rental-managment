@@ -85,8 +85,8 @@ contractsRouter.get('/', validate({ query: ListQuery }), async (req, res, next) 
     if (active !== undefined) where.active = active;
     if (q) {
       where.OR = [
-        { name: { contains: q, mode: 'insensitive' } },
-        { customer: { name: { contains: q, mode: 'insensitive' } } },
+        { name: { contains: q } },
+        { customer: { name: { contains: q } } },
       ];
     }
     const [contracts, total] = await Promise.all([

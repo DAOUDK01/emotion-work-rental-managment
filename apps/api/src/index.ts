@@ -2,7 +2,7 @@ import { createApp } from './app.js';
 import { env } from './env.js';
 import { logger } from './logger.js';
 import { prisma } from './db.js';
-import { startJobs, stopJobs } from './jobs/boss.js';
+import { startJobs, stopJobs } from './jobs/runner.js';
 
 const app = createApp();
 

@@ -145,10 +145,10 @@ function buildWhere(q: ListEntriesQuery): Prisma.EntryWhereInput {
   if (q.status !== undefined) where.status = q.status;
   if (q.q !== undefined && q.q !== '') {
     where.OR = [
-      { description: { contains: q.q, mode: 'insensitive' } },
-      { customerName: { contains: q.q, mode: 'insensitive' } },
-      { customer: { is: { name: { contains: q.q, mode: 'insensitive' } } } },
-      { unit: { is: { code: { contains: q.q, mode: 'insensitive' } } } },
+      { description: { contains: q.q } },
+      { customerName: { contains: q.q } },
+      { customer: { is: { name: { contains: q.q } } } },
+      { unit: { is: { code: { contains: q.q } } } },
     ];
   }
   return where;

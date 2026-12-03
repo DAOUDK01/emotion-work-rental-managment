@@ -13,7 +13,7 @@ import { isProd } from '../../env.js';
 import { AppError, notFound } from '../../errors.js';
 import { logger } from '../../logger.js';
 import { currentUserId } from '../../context.js';
-import { enqueue } from '../../jobs/boss.js';
+import { enqueue } from '../../jobs/runner.js';
 import { audit } from '../../services/audit.js';
 import { getSetting } from '../../services/settings.js';
 import { createEntry, defaultVatInvoice, vatRateOn, voidEntry } from '../../services/entries.js';
@@ -360,7 +360,7 @@ async function handleIncome(
   let unit: { id: number; code: string; purchaseCents: number | null } | null = null;
   if (draft.unitCode) {
     unit = await prisma.unit.findFirst({
-      where: { code: { equals: draft.unitCode, mode: 'insensitive' } },
+      where: { code: { equals: draft.unitCode } },
       select: { id: true, code: true, purchaseCents: true },
     });
     if (!unit) {
@@ -372,7 +372,7 @@ async function handleIncome(
   let holder: { id: number; name: string } | null = null;
   if (draft.receivedBy) {
     holder = await prisma.moneyHolder.findFirst({
-      where: { name: { equals: draft.receivedBy, mode: 'insensitive' } },
+      where: { name: { equals: draft.receivedBy } },
       select: { id: true, name: true },
     });
     if (!holder) {
@@ -384,7 +384,7 @@ async function handleIncome(
   let methodId: number | null = null;
   if (draft.paymentMethod) {
     const method = await prisma.paymentMethod.findFirst({
-      where: { name: { equals: draft.paymentMethod, mode: 'insensitive' } },
+      where: { name: { equals: draft.paymentMethod } },
       select: { id: true },
     });
     methodId = method?.id ?? null;
@@ -481,13 +481,13 @@ async function handleExpense(
 
   let category = draft.category
     ? await prisma.expenseCategory.findFirst({
-        where: { nameEn: { contains: draft.category, mode: 'insensitive' }, active: true },
+        where: { nameEn: { contains: draft.category }, active: true },
         orderBy: { sortOrder: 'asc' },
       })
     : null;
   if (!category) {
     category = await prisma.expenseCategory.findFirst({
-      where: { nameEn: { equals: 'Other', mode: 'insensitive' } },
+      where: { nameEn: { equals: 'Other' } },
     });
   }
   if (!category) {
@@ -499,7 +499,7 @@ async function handleExpense(
   let paidBy: { id: number; name: string; kind: string } | null = null;
   if (draft.paidBy) {
     paidBy = await prisma.moneyHolder.findFirst({
-      where: { name: { equals: draft.paidBy, mode: 'insensitive' } },
+      where: { name: { equals: draft.paidBy } },
       select: { id: true, name: true, kind: true },
     });
     if (!paidBy) {

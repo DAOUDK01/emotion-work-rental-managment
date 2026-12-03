@@ -8,12 +8,12 @@ Sheets mirror for the accountant, and an Excel importer that reconciles exactly 
 old workbook.
 
 **Stack:** pnpm monorepo — React 18 + Vite + Tailwind (apps/web) · Express + Prisma +
-PostgreSQL 16 + pg-boss (apps/api) · shared money/VAT/domain library with unit tests
+MySQL 8 / MariaDB 10.11 + a MySQL-backed job runner (apps/api) · shared money/VAT/domain library with unit tests
 (packages/shared) · pdfmake + ExcelJS for documents · Vitest/Supertest/Playwright.
 
 ## Quick start (development)
 
-Prereqs: Node ≥ 20, pnpm 9 (`npm i -g pnpm@9`), a PostgreSQL 16 database.
+Prereqs: Node ≥ 20, pnpm 9 (`npm i -g pnpm@9`), a MySQL 8 or MariaDB 10.11 database.
 
 ```bash
 pnpm install
@@ -23,8 +23,8 @@ pnpm install
 cp .env.example apps/api/.env
 ```
 
-Edit `apps/api/.env`: set `DATABASE_URL` (+ `DIRECT_URL`, same value unless you use a
-pooler) and a random `JWT_SECRET`.
+Edit `apps/api/.env`: set `DATABASE_URL` (`mysql://user:password@host:3306/emotionfix`) and a
+random `JWT_SECRET`.
 
 ```bash
 pnpm db:migrate
@@ -63,8 +63,8 @@ pnpm test
 
 Runs the shared money/VAT/parser suite and the API integration tests, including the
 **Excel reconciliation test** (`apps/api/test/import-reconciliation.test.ts`), which imports
-the real workbook into the test database (`emotionfix_test` — created automatically by
-`test/global-setup.ts`) and asserts the dashboard reproduces the Excel Calc sheet to the cent.
+the real workbook into the test database (`TEST_DATABASE_URL`, or `emotionfix_test` next to
+`DATABASE_URL` — migrated and seeded by `test/global-setup.ts`; the tests wipe it) and asserts the dashboard reproduces the Excel Calc sheet to the cent.
 
 ```bash
 pnpm e2e
@@ -86,7 +86,7 @@ Other checks: `pnpm lint` · `pnpm typecheck` · `pnpm build`.
 cp .env.example .env
 ```
 
-Set at least `JWT_SECRET`, `POSTGRES_PASSWORD`, `CORS_ORIGINS` (your https origin),
+Set at least `JWT_SECRET`, `DB_PASSWORD`, `CORS_ORIGINS` (your https origin),
 `COOKIE_SECURE=true`, then:
 
 ```bash
@@ -97,37 +97,45 @@ docker compose up -d --build
 - Put your TLS terminator (Caddy / nginx / the host's reverse proxy) in front — cookies are
   `Secure` in production, so HTTPS is required.
 - Migrations and the base seed run automatically on API start (both idempotent).
-- **Backups:** the `backup` container writes a nightly `pg_dump` to `./backups/`
+- **Backups:** the `backup` container writes a nightly `mariadb-dump` to `./backups/`
   (14 days kept). Manual backup / restore:
 
 ```bash
-docker compose exec postgres pg_dump -U emotionfix emotionfix | gzip > backups/manual-$(date +%F).sql.gz
+docker compose exec db sh -c 'mariadb-dump -u emotionfix -p"$MARIADB_PASSWORD" --single-transaction emotionfix' | gzip > backups/manual-$(date +%F).sql.gz
 ```
 
 ```bash
-gunzip -c backups/manual-2026-11-03.sql.gz | docker compose exec -T postgres psql -U emotionfix emotionfix
+gunzip -c backups/manual-2026-11-03.sql.gz | docker compose exec -T db sh -c 'mariadb -u emotionfix -p"$MARIADB_PASSWORD" emotionfix'
 ```
 
 Uploaded files (receipts, agreements, photos) live in the `uploads` volume — include it in
 your VPS snapshot schedule.
 
-## Production deployment (Railway + Neon) — current live setup
+## Production deployment (cPanel shared hosting) — current live setup
 
-Two Railway services built from this repo (branch `main`, region EU West), database on Neon
-(Frankfurt). Both images are the same Dockerfiles as above.
+https://emotionworksoy.com runs on the Sky Host cPanel account as one Node.js app (CloudLinux
+"Setup Node.js App", Node 20, application root `~/emotionworks`, startup file `app.cjs`): the API
+also serves the built web app (`WEB_DIST`). Database: MariaDB 10.11 on the same server.
 
-| Service | Variables (set in Railway → Variables) | Other settings |
-|---|---|---|
-| `api` | `RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile`, `PORT=4000`, `NODE_ENV=production`, `COOKIE_SECURE=true`, `UPLOAD_DIR=/app/apps/api/uploads`, `DIRECT_URL=${{DATABASE_URL}}`, `CORS_ORIGINS=https://${{web.RAILWAY_PUBLIC_DOMAIN}}`, plus the secrets `DATABASE_URL` (Neon connection string), `JWT_SECRET`, `SEED_ADMIN_PASSWORD` | volume at `/app/apps/api/uploads`, healthcheck `/api/health`, no public domain |
-| `web` | `RAILWAY_DOCKERFILE_PATH=apps/web/Dockerfile`, `API_UPSTREAM=http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000` | public domain (nginx proxies `/api` to the API over the private network) |
+- **Deploys:** every push to `main` runs `.github/workflows/deploy-cpanel.yml`, which builds the
+  app and force-pushes a ready-to-run copy to the `deploy` branch. A cPanel cron job (every
+  5 minutes) runs `deploy/cpanel/update.sh`: pulls `deploy`, `npm install`, restarts the app, and
+  pings `/api/health` so the app and its scheduled jobs stay awake. Log: `~/emotionworks-deploy.log`.
+- **App variables** (cPanel → Setup Node.js App): `DATABASE_URL`
+  (`mysql://<db user>:<password>@localhost:3306/<database>`), `JWT_SECRET`, `CORS_ORIGINS`. `app.cjs`
+  fills the rest (`NODE_ENV`, `COOKIE_SECURE`, `WEB_DIST`, `UPLOAD_DIR=~/emotionworks-uploads`) and
+  runs migrations + the base seed once per deploy.
+- **Reaching the database from a PC:** the MySQL port is firewalled. Open an SSH tunnel
+  (shell access is off, but forwarding works; the SSH port and account name are in cPanel, the key
+  in cPanel → SSH Access) and point `DATABASE_URL` / `TEST_DATABASE_URL` at `127.0.0.1:3307`:
 
-Pushing to `main` redeploys both. If a push does not show up, run **Deploy latest commit** from
-the service's command palette (Ctrl+K). Migrations and the base seed run on every API start;
-the seed never overwrites existing users, so `SEED_ADMIN_PASSWORD` only matters for the very
-first start. For a demo, set `SEED_DEMO=true` on `api` to load the `[DEMO]` sample data on
-start; delete the variable afterwards (every start with it set replaces the `[DEMO]` rows).
-Neon keeps point-in-time history; the volume holds uploads (Railway volume backups
-are under the service's Backups tab).
+```bash
+ssh -i ~/.ssh/emotionworks_cpanel -p <ssh port> -N -L 3307:127.0.0.1:3306 <cpanel user>@emotionworksoy.com
+```
+
+- **Backups:** cPanel → Backup (or phpMyAdmin → Export) for the database; include
+  `~/emotionworks-uploads` for receipts, agreements and photos.
+- The move from PostgreSQL (Neon) was done with `apps/api/scripts/copy-from-postgres.mjs`.
 
 ## Configuration
 

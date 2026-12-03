@@ -6,7 +6,7 @@ import { invoiceTexts, queueInvoiceReminder, reminderTag, toDbDate } from './ser
 
 /**
  * Daily invoice-overdue job (queue `invoice-overdue`, 06:30 Europe/Helsinki,
- * registered in src/jobs/boss.ts).
+ * registered in src/jobs/runner.ts).
  *
  * OVERDUE is a DERIVED state (SENT/PARTIALLY_PAID with dueDate < today), so no
  * status is ever written here. The job only queues reminder emails:

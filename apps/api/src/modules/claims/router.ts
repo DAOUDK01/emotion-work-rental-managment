@@ -83,9 +83,9 @@ claimsRouter.get('/', validate({ query: ListQuery }), async (req, res, next) => 
     if (status) where.status = status;
     if (q) {
       where.OR = [
-        { caseNumber: { contains: q, mode: 'insensitive' } },
-        { company: { contains: q, mode: 'insensitive' } },
-        { description: { contains: q, mode: 'insensitive' } },
+        { caseNumber: { contains: q } },
+        { company: { contains: q } },
+        { description: { contains: q } },
       ];
     }
     const [claims, total] = await Promise.all([

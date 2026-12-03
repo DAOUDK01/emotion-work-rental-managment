@@ -10,6 +10,7 @@ import request from 'supertest';
 import { isValidFinnishReference } from '@emotionfix/shared';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db.js';
+import { reloadSettings } from '../src/services/settings.js';
 import { resetDataTables } from './helpers.js';
 
 const app = createApp();
@@ -440,6 +441,7 @@ describe('WhatsApp pipeline (simulate): valid, invalid, duplicate, undo', () => 
       where: { key: 'whatsapp.allowedNumbers' },
       data: { value: ['+358401234567'] },
     });
+    await reloadSettings(); // written past the API, so refresh the settings cache
     const res = await post('/whatsapp/simulate').send({
       from: '+358401234567',
       text: 'RENT | EE2-251001 | 45 | cash | Salman',

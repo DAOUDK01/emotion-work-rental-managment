@@ -6,7 +6,7 @@
 > for every decision made during implementation.
 
 The full specification covers: role & working rules; tech stack (pnpm monorepo, React 18 + Vite,
-Express + Prisma + PostgreSQL 16, pdfmake/ExcelJS, WhatsApp Cloud API, Google Sheets, pg-boss);
+Express + Prisma + MySQL/MariaDB, pdfmake/ExcelJS, WhatsApp Cloud API, Google Sheets, a MySQL-backed job runner);
 business context (models: Rental, Repair & maintenance, Spare parts, Unit sales, Contract work);
 VAT rules (25.5 % gross-inclusive, VAT-invoice flag, reclaimable input VAT, payable = collected −
 reclaimable); "Amount received by" on every income + cash-holder ledger with handovers; unit IDs

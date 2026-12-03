@@ -51,9 +51,9 @@ suppliersRouter.get('/', readRoles, validate({ query: SupplierListQuery }), asyn
     if (query.active !== undefined) where.active = query.active;
     if (query.q) {
       where.OR = [
-        { name: { contains: query.q, mode: 'insensitive' } },
-        { contact: { contains: query.q, mode: 'insensitive' } },
-        { email: { contains: query.q, mode: 'insensitive' } },
+        { name: { contains: query.q } },
+        { contact: { contains: query.q } },
+        { email: { contains: query.q } },
       ];
     }
     const [total, rows] = await Promise.all([

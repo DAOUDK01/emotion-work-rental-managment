@@ -3,27 +3,22 @@ import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import 'dotenv/config';
+import { testDatabaseUrl } from './test-db.js';
 
 export default function globalSetup(): void {
   const apiDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const toTest = (url: string | undefined) =>
-    url?.replace('/emotionfix?', '/emotionfix_test?').replace(/\/emotionfix$/, '/emotionfix_test');
-  const testUrl = toTest(process.env.DATABASE_URL);
-  const testDirect = toTest(process.env.DIRECT_URL) ?? testUrl;
-  if (!testUrl) throw new Error('DATABASE_URL missing — create apps/api/.env first');
-  const env = {
-    ...process.env,
-    DATABASE_URL: testUrl,
-    DIRECT_URL: testDirect,
-    NODE_ENV: 'test',
-  };
+  const testUrl = testDatabaseUrl();
+  if (!testUrl) {
+    throw new Error('Set TEST_DATABASE_URL (or a DATABASE_URL ending in /emotionfix) in apps/api/.env');
+  }
+  const env = { ...process.env, DATABASE_URL: testUrl, NODE_ENV: 'test' };
   console.log('[test] migrating test database…');
   runWithRetry('pnpm exec prisma migrate deploy', apiDir, env);
   console.log('[test] seeding test database…');
   runWithRetry('pnpm exec tsx prisma/seed.ts', apiDir, env);
 }
 
-/** A serverless Postgres (e.g. Neon) may be suspended: the first connect can time out while it wakes. */
+/** A remote database can be slow to accept the first connection; retry a couple of times. */
 function runWithRetry(cmd: string, cwd: string, env: NodeJS.ProcessEnv, attempts = 3): void {
   for (let i = 1; ; i++) {
     try {

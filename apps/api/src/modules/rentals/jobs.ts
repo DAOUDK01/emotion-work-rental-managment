@@ -6,7 +6,7 @@ import { computeNextPeriod, generateNextRental } from './service.js';
 
 /**
  * Daily recurring-rentals generator (queue `recurring-rentals`, 06:15 Europe/Helsinki,
- * registered in src/jobs/boss.ts). For every ACTIVE rental with recurring=true whose
+ * registered in src/jobs/runner.ts). For every ACTIVE rental with recurring=true whose
  * computed next period start (startDate + 1 month) is due (<= today) and not yet
  * generated for its series, create the next Rental + Entry — paymentStatus
  * NOT_YET_BILLED, no received-by, source SYSTEM — through the same service code as

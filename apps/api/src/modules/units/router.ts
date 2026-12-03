@@ -62,11 +62,11 @@ unitsRouter.get('/', readRoles, validate({ query: ListQuerySchema }), async (req
     if (query.category) where.category = query.category;
     if (query.q) {
       where.OR = [
-        { code: { contains: query.q, mode: 'insensitive' } },
-        { brand: { contains: query.q, mode: 'insensitive' } },
-        { modelName: { contains: query.q, mode: 'insensitive' } },
-        { legacyName: { contains: query.q, mode: 'insensitive' } },
-        { sellerName: { contains: query.q, mode: 'insensitive' } },
+        { code: { contains: query.q } },
+        { brand: { contains: query.q } },
+        { modelName: { contains: query.q } },
+        { legacyName: { contains: query.q } },
+        { sellerName: { contains: query.q } },
       ];
     }
     const [total, units] = await Promise.all([

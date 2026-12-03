@@ -1,15 +1,14 @@
 /**
- * Test setup (runs before every test file): point the API at the TEST database.
- * The test DB (…/emotionfix_test) is migrated + seeded once by global-setup.ts.
+ * Test setup (runs before every test file): point the API at the TEST database —
+ * TEST_DATABASE_URL, or else DATABASE_URL with the database name `emotionfix` → `emotionfix_test`.
+ * The test DB is migrated + seeded once by global-setup.ts. Tests wipe it, so never point
+ * it at real data.
  */
+import 'dotenv/config';
+import { testDatabaseUrl } from './test-db.js';
+
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET ??= 'test-secret-test-secret-test-secret';
 
-function toTestUrl(url: string | undefined): string | undefined {
-  return url?.replace('/emotionfix?', '/emotionfix_test?').replace(/\/emotionfix$/, '/emotionfix_test');
-}
-
-if (process.env.DATABASE_URL?.includes('/emotionfix')) {
-  process.env.DATABASE_URL = toTestUrl(process.env.DATABASE_URL);
-  process.env.DIRECT_URL = toTestUrl(process.env.DIRECT_URL) ?? process.env.DATABASE_URL;
-}
+const testUrl = testDatabaseUrl();
+if (testUrl) process.env.DATABASE_URL = testUrl;

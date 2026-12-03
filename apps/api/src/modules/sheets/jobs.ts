@@ -5,13 +5,13 @@ import { SHEETS_TARGET, runSheetsSync } from './service.js';
 
 /**
  * Scheduled Google Sheets mirror sync (queue `sheets-sync`, every 30 minutes,
- * registered in src/jobs/boss.ts; also enqueued/run manually via POST /sheets/sync).
+ * registered in src/jobs/runner.ts; also enqueued/run manually via POST /sheets/sync).
  *
  * - Disabled or unconfigured: record a SyncLog ERROR "not configured…" row and
  *   return quietly — a missing integration must never make the job retry-loop.
  * - Another sync still running: skip quietly (that run owns the log row).
  * - Real failures: runSheetsSync has already recorded SyncLog ERROR; rethrow so
- *   pg-boss retries the job with backoff.
+ *   the job runner retries it with backoff.
  */
 export async function handleSheetsSyncJob(): Promise<void> {
   try {

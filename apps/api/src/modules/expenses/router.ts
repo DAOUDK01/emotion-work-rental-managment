@@ -85,10 +85,10 @@ expensesRouter.get('/', validate({ query: ExpenseListQuery }), async (req, res, 
     if (query.needsReview !== undefined) where.needsReview = query.needsReview;
     if (query.q) {
       where.OR = [
-        { description: { contains: query.q, mode: 'insensitive' } },
-        { vendor: { contains: query.q, mode: 'insensitive' } },
-        { notes: { contains: query.q, mode: 'insensitive' } },
-        { purchasedFor: { contains: query.q, mode: 'insensitive' } },
+        { description: { contains: query.q } },
+        { vendor: { contains: query.q } },
+        { notes: { contains: query.q } },
+        { purchasedFor: { contains: query.q } },
       ];
     }
 

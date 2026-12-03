@@ -14,10 +14,14 @@ client's (or accountant's) explicit confirmation.
 4. **pdfmake instead of Puppeteer** for PDFs (invoices, reports, dashboard export, labels) —
    the spec allowed it, and it avoids a ~300 MB Chromium per container (startup budget).
    Charts in PDFs are rendered as SVG with value labels.
-5. **pg-boss (Postgres-backed queue) instead of BullMQ/Redis** — one less service to pay for
-   and operate; the spec suggested exactly this trade.
-6. **Development/test database runs on Neon (managed Postgres 16)**; production ships with
-   `docker-compose.yml` including its own Postgres 16 container. The app only sees `DATABASE_URL`.
+5. **Background jobs in the database instead of BullMQ/Redis** — one less service to pay for
+   and operate. First pg-boss on Postgres; since the move to MySQL (2026-12) a small runner of
+   our own (`src/jobs/runner.ts`, tables `jobs` + `job_schedules`).
+6. **Database: MySQL / MariaDB 10.11 on the cPanel hosting** (moved from Neon Postgres 16 in
+   2026-12, because the hosting is already paid for and offers only MySQL). `docker-compose.yml`
+   ships its own MariaDB for a VPS. The app only sees `DATABASE_URL`. Text search relies on the
+   tables' case-insensitive collation (utf8mb4_unicode_ci), so unique names and codes are
+   case-insensitive too.
 7. **UI kit**: shadcn/ui-style components implemented on native HTML controls (no Radix
    packages) — same look, fewer dependencies, and native controls keep keyboard accessibility.
 8. **i18n**: per-page namespace JSON files auto-discovered (`src/locales/<lang>/<ns>.json`),
