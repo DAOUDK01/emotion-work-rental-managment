@@ -12,6 +12,10 @@ VENV="$HOME/nodevenv/emotionworks/20/bin/activate"
 SITE="https://emotionworksoy.com"
 cd "$APP"
 
+# one run at a time: an install can outlast the 5-minute cron interval
+exec 9>"$HOME/.emotionworks-deploy.lock"
+flock -n 9 || exit 0
+
 git fetch -q origin deploy
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/deploy)" ] || [ ! -e node_modules/.package-lock.json ]; then
   if [ ! -f "$VENV" ]; then

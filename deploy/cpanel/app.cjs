@@ -13,6 +13,8 @@ env.NODE_ENV ||= 'production';
 env.COOKIE_SECURE ||= 'true';
 env.WEB_DIST ||= path.join(__dirname, 'web');
 env.UPLOAD_DIR ||= path.join(os.homedir(), 'emotionworks-uploads');
+// "localhost" can resolve to ::1, which cPanel's MySQL users are not granted; 127.0.0.1 is
+if (env.DATABASE_URL) env.DATABASE_URL = env.DATABASE_URL.replace('@localhost:', '@127.0.0.1:');
 
 const buildId = fs.readFileSync(path.join(__dirname, 'BUILD_ID'), 'utf8').trim();
 const marker = path.join(__dirname, 'tmp', 'migrated-build');
