@@ -12,6 +12,10 @@ VENV="$HOME/nodevenv/emotionworks/20/bin/activate"
 SITE="https://emotionworksoy.com"
 cd "$APP"
 
+# The account allows 100 processes/threads in total and the running app already uses some:
+# no Prisma update-check child process, and small thread pools for npm / prisma generate.
+export CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1 TOKIO_WORKER_THREADS=2 UV_THREADPOOL_SIZE=2
+
 # one run at a time: an install can outlast the 5-minute cron interval
 exec 9>"$HOME/.emotionworks-deploy.lock"
 flock -n 9 || exit 0
