@@ -116,6 +116,7 @@
   "lines": {
     "title": "Invoice lines",
     "hint": "Prices include VAT. Product names follow the invoice language ({{language}}).",
+    "hintExclVat": "Prices are without VAT — VAT is added on top. Product names follow the invoice language ({{language}}).",
     "productSearch": "Add a product",
     "productSearchPlaceholder": "Search products by name or SKU, or type a barcode and press Enter…",
     "noProducts": "No matching products",

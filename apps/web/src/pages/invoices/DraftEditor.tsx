@@ -394,7 +394,7 @@ export function DraftEditor({
       <Card>
         <CardHeader>
           <CardTitle>{t('lines.title')}</CardTitle>
-          <CardDescription>{t('lines.hint', { language: t(`language.${language}`) })}</CardDescription>
+          <CardDescription>{t(initial.pricesExclVat ? 'lines.hintExclVat' : 'lines.hint', { language: t(`language.${language}`) })}</CardDescription>
         </CardHeader>
         <CardContent>
           <LinesEditor

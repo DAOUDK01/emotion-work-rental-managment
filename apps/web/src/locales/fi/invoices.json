@@ -116,6 +116,7 @@
   "lines": {
     "title": "Laskurivit",
     "hint": "Hinnat sisältävät ALV:n. Tuotenimet laskun kielellä ({{language}}).",
+    "hintExclVat": "Hinnat ilman ALV:tä — ALV lisätään päälle. Tuotenimet laskun kielellä ({{language}}).",
     "productSearch": "Lisää tuote",
     "productSearchPlaceholder": "Hae tuotetta nimellä tai SKU:lla, tai kirjoita viivakoodi ja paina Enter…",
     "noProducts": "Ei osuvia tuotteita",
