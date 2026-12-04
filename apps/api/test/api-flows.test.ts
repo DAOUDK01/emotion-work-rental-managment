@@ -262,11 +262,14 @@ describe('invoices: Finnish reference, payments, credit note cancels', () => {
       modelId: model('REPAIR'),
       issueDate: '2026-11-03',
       termsDays: 14,
-      lines: [{ description: 'Repair work', qty: 1, unitPriceCents: 12550, vatRateBp: 2550 }],
+      // unit price WITHOUT VAT: 100.00 + 25.5 % VAT on top = 125.50
+      lines: [{ description: 'Repair work', qty: 1, unitPriceCents: 10000, vatRateBp: 2550 }],
     });
     expect(invoice.status, JSON.stringify(invoice.body)).toBe(201);
     invoiceId = invoice.body.invoice.id;
     expect(invoice.body.invoice.status).toBe('DRAFT');
+    expect(invoice.body.invoice.pricesExclVat).toBe(true);
+    expect(invoice.body.invoice.totalNetCents).toBe(10000);
     expect(isValidFinnishReference(invoice.body.invoice.referenceNumber)).toBe(true);
     expect(invoice.body.invoice.totalGrossCents).toBe(12550);
     expect(invoice.body.invoice.totalVatCents).toBe(2550);
@@ -340,12 +343,30 @@ describe('invoices: Finnish reference, payments, credit note cancels', () => {
     });
     expect(invoice.status, JSON.stringify(invoice.body)).toBe(201);
     const id = invoice.body.invoice.id;
-    expect(invoice.body.invoice.totalVatCents).toBe(2032); // 10001 × 25.5/125.5 = 2032.1 -> 2032
+    expect(invoice.body.invoice.totalVatCents).toBe(2550); // 10001 × 25.5 % = 2550.3 -> 2550
     await post(`/invoices/${id}/send`).send({});
     const entry = await prisma.entry.findFirst({ where: { invoiceId: id } });
-    expect(entry?.grossCents).toBe(15000);
-    expect(entry?.vatCents).toBe(2032); // a dominant-rate recompute would give 3048
-    expect(entry?.netCents).toBe(12968);
+    expect(entry?.grossCents).toBe(17550);
+    expect(entry?.vatCents).toBe(2550); // a dominant-rate recompute would give 3566
+    expect(entry?.netCents).toBe(15000);
+  });
+  it('an older VAT-inclusive draft keeps VAT-inclusive maths when edited', async () => {
+    const invoice = await post('/invoices').send({
+      customerId,
+      issueDate: '2026-11-03',
+      lines: [{ description: 'Old job', qty: 1, unitPriceCents: 10000, vatRateBp: 2550 }],
+    });
+    const id = invoice.body.invoice.id;
+    await prisma.invoice.update({ where: { id }, data: { pricesExclVat: false } });
+    const edited = await admin
+      .put(`/api/invoices/${id}`)
+      .set('X-CSRF-Token', csrf)
+      .send({ lines: [{ description: 'Old job', qty: 1, unitPriceCents: 12550, vatRateBp: 2550 }] });
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+    const after = await admin.get(`/api/invoices/${id}`);
+    expect(after.body.invoice.pricesExclVat).toBe(false);
+    expect(after.body.invoice.totalGrossCents).toBe(12550);
+    expect(after.body.invoice.totalVatCents).toBe(2550);
   });
   it('a full credit note cancels an unpaid invoice and voids its entry', async () => {
     const invoice = await post('/invoices').send({

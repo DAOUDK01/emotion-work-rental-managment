@@ -131,6 +131,8 @@
     "qty": "Qty",
     "unitPrice": "Unit price €",
     "discount": "Discount €",
+    "unitPriceExclVat": "Unit price excl. VAT €",
+    "discountExclVat": "Discount excl. VAT €",
     "vat": "VAT %",
     "labour": "Labour",
     "lineTotal": "Total",

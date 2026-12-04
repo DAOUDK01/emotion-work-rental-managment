@@ -77,8 +77,8 @@ export function InvoiceDetailView({ invoice, canWrite }: { invoice: InvoiceDetai
                 <TR>
                   <TH>{t('lines.description')}</TH>
                   <TH className="text-right">{t('lines.qty')}</TH>
-                  <TH className="text-right">{t('lines.unitPrice')}</TH>
-                  <TH className="text-right">{t('lines.discount')}</TH>
+                  <TH className="text-right">{t(invoice.pricesExclVat ? 'lines.unitPriceExclVat' : 'lines.unitPrice')}</TH>
+                  <TH className="text-right">{t(invoice.pricesExclVat ? 'lines.discountExclVat' : 'lines.discount')}</TH>
                   <TH className="text-right">{t('lines.vat')}</TH>
                   <TH className="text-right">{t('lines.lineTotal')}</TH>
                 </TR>

@@ -155,6 +155,8 @@ export async function invoiceMonthForContract(contractId: number, month: string)
         periodText: month,
         referenceNumber: makeFinnishReference(number),
         status: 'DRAFT',
+        // contract job amounts are recorded VAT-inclusive, so their lines stay VAT-inclusive
+        pricesExclVat: false,
         totalGrossCents,
         totalVatCents,
         totalNetCents,

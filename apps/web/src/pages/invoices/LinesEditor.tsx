@@ -35,6 +35,8 @@ interface LinesEditorProps {
   lineErrors: Record<string, string>;
   error?: string | null;
   scanEnabled: boolean;
+  /** true = unit prices / discounts are typed WITHOUT VAT (VAT added on top). */
+  exclVat: boolean;
 }
 
 function productName(p: Pick<ProductHit, 'nameEn' | 'nameFi'>, language: InvoiceLanguage): string {
@@ -51,6 +53,7 @@ export function LinesEditor({
   lineErrors,
   error,
   scanEnabled,
+  exclVat,
 }: LinesEditorProps) {
   const { t } = useTranslation('invoices');
 
@@ -68,8 +71,10 @@ export function LinesEditor({
           productSku: product.sku,
           description: productName(product, language),
           qty: '1',
-          // product cards are priced without VAT; invoice unit prices include VAT
-          unitPrice: centsToInput(addVatToNet(product.priceCents, product.vatRateBp).grossCents),
+          // product cards are priced without VAT; older VAT-inclusive invoices take the gross
+          unitPrice: centsToInput(
+            exclVat ? product.priceCents : addVatToNet(product.priceCents, product.vatRateBp).grossCents,
+          ),
           discount: '',
           vatRateBp: product.vatRateBp,
           isLabour: !product.trackStock,
@@ -81,7 +86,7 @@ export function LinesEditor({
         return [...prev, fresh];
       });
     },
-    [setLines, language],
+    [setLines, language, exclVat],
   );
 
   const lookupBarcode = useCallback(
@@ -107,7 +112,7 @@ export function LinesEditor({
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const remove = (key: string) => setLines((prev) => prev.filter((l) => l.key !== key));
 
-  const maths = useMemo(() => lines.map((l) => editorLineMath(l)), [lines]);
+  const maths = useMemo(() => lines.map((l) => editorLineMath(l, exclVat)), [lines, exclVat]);
   const valid = maths.filter((m): m is EditorLineMath => m !== null);
   const breakdown = vatBreakdown(valid);
   const totalGross = valid.reduce((s, m) => s + m.grossCents, 0);
@@ -138,7 +143,9 @@ export function LinesEditor({
                   {p.stockQty !== null ? ` · ${t('lines.inStock', { qty: p.stockQty })}` : ''}
                 </div>
               </div>
-              <span className="shrink-0 tabular-nums">{fmtEUR(addVatToNet(p.priceCents, p.vatRateBp).grossCents)}</span>
+              <span className="shrink-0 tabular-nums">
+                {fmtEUR(exclVat ? p.priceCents : addVatToNet(p.priceCents, p.vatRateBp).grossCents)}
+              </span>
             </div>
           )}
           onPick={addProduct}
@@ -168,8 +175,8 @@ export function LinesEditor({
             <TR>
               <TH className="w-[34%]">{t('lines.description')}</TH>
               <TH className="w-20">{t('lines.qty')}</TH>
-              <TH className="w-28">{t('lines.unitPrice')}</TH>
-              <TH className="w-28">{t('lines.discount')}</TH>
+              <TH className="w-28">{t(exclVat ? 'lines.unitPriceExclVat' : 'lines.unitPrice')}</TH>
+              <TH className="w-28">{t(exclVat ? 'lines.discountExclVat' : 'lines.discount')}</TH>
               <TH className="w-28">{t('lines.vat')}</TH>
               <TH className="w-16 text-center">{t('lines.labour')}</TH>
               <TH className="w-28 text-right">{t('lines.lineTotal')}</TH>

@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
-import { todayInHelsinki } from '@emotionfix/shared';
+import { splitGross, todayInHelsinki } from '@emotionfix/shared';
 import i18n from '@/lib/i18n';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -65,6 +65,7 @@ function initialFromInvoice(invoice: InvoiceDetail): DraftInitial {
     })),
     presetUnit: invoice.unit,
     rentalId: invoice.rentalId,
+    pricesExclVat: invoice.pricesExclVat,
   };
 }
 
@@ -87,10 +88,13 @@ function initialForNew(
     periodText: '',
     notes: '',
   };
-  if (!rental) return { header, customer: null, lines: [blankLine(vat)], presetUnit: null, rentalId: null };
+  if (!rental) {
+    return { header, customer: null, lines: [blankLine(vat)], presetUnit: null, rentalId: null, pricesExclVat: true };
+  }
 
   const rentalModel = lookups.models.find((m) => m.code === 'RENTAL');
   const period = rentalPeriod(rental);
+  const rentalVat = rental.entry?.vatRateBp ?? vat;
   const fixedT = i18n.getFixedT(language === 'FI' ? 'fi' : 'en', 'invoices');
   return {
     header: {
@@ -116,14 +120,16 @@ function initialForNew(
         productSku: null,
         description: fixedT('editor.rentalLine', { period }).slice(0, 300),
         qty: '1',
-        unitPrice: centsToInput(rental.amountCents),
+        // the rental amount is VAT-inclusive; invoice prices are typed without VAT
+        unitPrice: centsToInput(splitGross(rental.amountCents, rentalVat).netCents),
         discount: '',
-        vatRateBp: rental.entry?.vatRateBp ?? vat,
+        vatRateBp: rentalVat,
         isLabour: false,
       },
     ],
     presetUnit: rental.unit,
     rentalId: rental.id,
+    pricesExclVat: true,
   };
 }
 

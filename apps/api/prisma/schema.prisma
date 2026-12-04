@@ -618,6 +618,9 @@ model Invoice {
   termsDays       Int            @default(14)
   referenceNumber String         @db.Text // Finnish viitenumero with check digit
   status          InvoiceStatus  @default(DRAFT)
+  // true = unit prices / discounts are WITHOUT VAT and VAT is added on top (every invoice
+  // since the "VAT on top" change); false = older invoices priced VAT-inclusive.
+  pricesExclVat   Boolean        @default(true)
   totalGrossCents Int            @default(0)
   totalVatCents   Int            @default(0)
   totalNetCents   Int            @default(0)

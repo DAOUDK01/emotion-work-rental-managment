@@ -48,6 +48,8 @@ const L = {
   description: { EN: 'Description', FI: 'Kuvaus' },
   qty: { EN: 'Qty', FI: 'Määrä' },
   unitPrice: { EN: 'Unit price', FI: 'À-hinta' },
+  unitPriceExclVat: { EN: 'Unit price excl. VAT', FI: 'À-hinta alv 0 %' },
+  exclVatShort: { EN: 'excl. VAT', FI: 'alv 0 %' },
   discount: { EN: 'Discount', FI: 'Alennus' },
   vatShort: { EN: 'VAT %', FI: 'ALV %' },
   vat: { EN: 'VAT', FI: 'ALV' },
@@ -214,13 +216,16 @@ interface DocLine {
   lineNetCents: number;
 }
 
-/** Lines table: desc, qty, unit price, discount, VAT %, line total (gross). `sign` = −1 for credit notes. */
-function linesTable(lines: DocLine[], lang: Lang, sign: 1 | -1): Block {
+/**
+ * Lines table: desc, qty, unit price, discount, VAT %, line total (gross). `sign` = −1 for
+ * credit notes; `exclVat` = unit prices / discounts are without VAT (VAT added on top).
+ */
+function linesTable(lines: DocLine[], lang: Lang, sign: 1 | -1, exclVat: boolean): Block {
   const body: Cell[][] = [
     [
       th(t('description', lang)),
       th(t('qty', lang), true),
-      th(t('unitPrice', lang), true),
+      th(t(exclVat ? 'unitPriceExclVat' : 'unitPrice', lang), true),
       th(t('discount', lang), true),
       th(t('vatShort', lang), true),
       th(t('lineTotal', lang), true),
@@ -378,7 +383,7 @@ export async function buildInvoicePdf(
       columnGap: 20,
     },
     buyerBlock(inv.customer, lang),
-    linesTable(docLines, lang, 1),
+    linesTable(docLines, lang, 1, inv.pricesExclVat),
     totalsBlock({
       lines: docLines,
       totalGrossCents: inv.totalGrossCents,
@@ -460,7 +465,7 @@ export async function buildCreditNotePdf(
     },
     buyerBlock(customer, lang),
     { text: `${t('reason', lang)}: ${cn.reason}`, fontSize: 9, italics: true, margin: [0, 10, 0, 0] },
-    linesTable(docLines, lang, -1),
+    linesTable(docLines, lang, -1, cn.invoice?.pricesExclVat ?? cn.sale?.pricesExclVat ?? false),
     totalsBlock({ lines: docLines, totalGrossCents: cn.totalGrossCents, lang, sign: -1 }),
     ...(cn.restocked ? [{ text: t('restocked', lang), fontSize: 8, color: '#555', margin: [0, 10, 0, 0] }] : []),
     { text: lang === 'FI' ? texts.footerFi : texts.footerEn, fontSize: 8.5, margin: [0, 14, 0, 0] },
@@ -517,7 +522,7 @@ export function invoiceThermalHtml(
           : '';
       return (
         `<div class="line"><div>${esc(l.description)}</div>` +
-        `<div class="row sub"><span>${esc(qty)} × ${m(l.unitPriceCents)} · ${esc(t('vat', lang))} ${esc(vatPctText(l.vatRateBp, lang))}</span>` +
+        `<div class="row sub"><span>${esc(qty)} × ${m(l.unitPriceCents)}${inv.pricesExclVat ? ` ${esc(t('exclVatShort', lang))}` : ''} · ${esc(t('vat', lang))} ${esc(vatPctText(l.vatRateBp, lang))}</span>` +
         `<span>${m(l.lineGrossCents)}</span></div>${discount}</div>`
       );
     })

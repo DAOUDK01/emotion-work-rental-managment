@@ -1,4 +1,4 @@
-import { addDays, splitGross } from '@emotionfix/shared';
+import { addDays, addVatToNet, splitGross } from '@emotionfix/shared';
 import { euroInputToCents, fmtPct } from '@/lib/format';
 
 /** Shapes exactly as /invoices serializes them (docs/API_CONTRACT.md). */
@@ -34,6 +34,8 @@ export interface InvoiceListItem {
   unit: UnitRef | null;
   rentalId: number | null;
   language: InvoiceLanguage;
+  /** true = unit prices / discounts are without VAT (VAT on top); false = older VAT-inclusive invoice. */
+  pricesExclVat: boolean;
   issueDate: string;
   deliveryDate: string | null;
   periodText: string | null;
@@ -249,10 +251,11 @@ export function parseQty(value: string): number | null {
 }
 
 /**
- * Client-side display parity with the API: base = round(qty × price),
- * discount reduces the base BEFORE VAT, then shared splitGross per line.
+ * Client-side display parity with the API: base = round(qty × price) and the discount
+ * reduces the base BEFORE VAT. `exclVat` (every new invoice): prices are without VAT and
+ * VAT goes on top (addVatToNet); older invoices are VAT-inclusive (splitGross).
  */
-export function editorLineMath(line: EditorLine): EditorLineMath | null {
+export function editorLineMath(line: EditorLine, exclVat: boolean): EditorLineMath | null {
   const qty = parseQty(line.qty);
   const priceCents = euroInputToCents(line.unitPrice);
   const discountCents = line.discount.trim() === '' ? 0 : euroInputToCents(line.discount);
@@ -260,7 +263,8 @@ export function editorLineMath(line: EditorLine): EditorLineMath | null {
   if (discountCents === null || discountCents < 0) return null;
   const base = Math.round(qty * priceCents);
   if (discountCents > base) return null;
-  const split = splitGross(base - discountCents, line.vatRateBp);
+  const amount = base - discountCents;
+  const split = exclVat ? addVatToNet(amount, line.vatRateBp) : splitGross(amount, line.vatRateBp);
   return { grossCents: split.grossCents, vatCents: split.vatCents, netCents: split.netCents, rateBp: line.vatRateBp };
 }
 

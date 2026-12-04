@@ -20,7 +20,7 @@ test('invoice: draft → send → record payment → paid', async ({ page }) => 
     modelId: lookups.models.find((m) => m.code === 'REPAIR')!.id,
     issueDate: new Date().toISOString().slice(0, 10),
     termsDays: 14,
-    lines: [{ description: 'Repair work', qty: 1, unitPriceCents: 12550, vatRateBp: 2550 }],
+    lines: [{ description: 'Repair work', qty: 1, unitPriceCents: 10000, vatRateBp: 2550 }], // + VAT = 125.50
   });
   const id = draft.invoice.id;
 

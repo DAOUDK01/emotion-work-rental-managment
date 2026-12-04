@@ -51,6 +51,8 @@ export interface DraftInitial {
   /** Unit to keep selectable even before /units loads (edit / rental prefill). */
   presetUnit: UnitRef | null;
   rentalId: number | null;
+  /** true = unit prices are typed WITHOUT VAT (every new invoice); false = older VAT-inclusive draft. */
+  pricesExclVat: boolean;
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -404,6 +406,7 @@ export function DraftEditor({
             lineErrors={lineErrors}
             error={linesError}
             scanEnabled={!dialogOpen && !save.isPending}
+            exclVat={initial.pricesExclVat}
           />
         </CardContent>
       </Card>

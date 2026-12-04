@@ -11,7 +11,9 @@ Monorepo: `apps/api` (Express 4 + Prisma + PostgreSQL 16), `apps/web` (React 18 
   `splitGross(gross, rateBp)`. Net entry supported via `addVatToNet`. **Exception — POS and product
   cards:** product `priceCents` is WITHOUT VAT and POS sales (`Sale.pricesExclVat = true`) price lines
   without VAT and add it on top per line (`addVatToNet`); older sales (`pricesExclVat = false`) keep the
-  VAT-inclusive maths. Invoices convert a product price to gross when it is picked. Income VAT follows the
+  VAT-inclusive maths. Invoices work the same way (`Invoice.pricesExclVat`): new invoices take unit
+  prices and discounts WITHOUT VAT and add VAT on top per line; older invoices and contract-job
+  invoices (`pricesExclVat = false`) stay VAT-inclusive. Income VAT follows the
   "VAT invoice issued?" flag — `incomeVat(gross, rateBp, vatInvoice)`; when false the full amount is
   non-VAT income. Purchases reclaim via `reclaimableVat({grossCents, rateBp, hasValidReceipt, businessUsePct})`.
 - **Every income is an `Entry`** created via `createEntry` from `src/services/entries.ts` inside a

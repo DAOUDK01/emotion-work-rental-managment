@@ -226,6 +226,7 @@ export function serializeInvoice(inv: InvoiceListItem | InvoiceDetail, today: IS
     unit: inv.unit,
     rentalId: inv.rentalId,
     language: inv.language,
+    pricesExclVat: inv.pricesExclVat,
     issueDate: fromDbDate(inv.issueDate),
     deliveryDate: isoOrNull(inv.deliveryDate),
     periodText: inv.periodText,
@@ -362,13 +363,16 @@ const round = (v: number): number => (v < 0 ? -Math.round(Math.abs(v)) : Math.ro
 
 /**
  * Line math identical to POS: base = qty × unit price (rounded half away from zero,
- * per line), the per-line discount reduces the base BEFORE VAT, then splitGross.
+ * per line) and the per-line discount reduces the base BEFORE VAT. With `exclVat`
+ * (every invoice since the "VAT on top" change) prices and discounts are WITHOUT VAT and
+ * VAT is added on top (addVatToNet); older invoices are VAT-inclusive (splitGross).
  * Invoices have NO cart-level discount.
  */
 export async function computeLines(
   inputs: InvoiceLineInputT[],
   issueDate: ISODate,
   language: 'EN' | 'FI',
+  exclVat: boolean,
 ): Promise<{ lines: ComputedLine[]; totals: ComputedTotals }> {
   const defaultRate = await vatRateOn(issueDate);
   const productIds = [
@@ -398,8 +402,9 @@ export async function computeLines(
       }
       productId = product.id;
       description = description ?? (language === 'FI' ? (product.nameFi ?? product.nameEn) : product.nameEn);
-      // product cards are priced without VAT; invoice lines are VAT-inclusive
-      unitPrice = unitPrice ?? addVatToNet(product.priceCents, product.vatRateBp).grossCents;
+      // product cards are priced without VAT
+      unitPrice =
+        unitPrice ?? (exclVat ? product.priceCents : addVatToNet(product.priceCents, product.vatRateBp).grossCents);
       rate = rate ?? product.vatRateBp;
     }
     // The zod schema guarantees these; keep the checks so the invariant can never drift.
@@ -414,8 +419,9 @@ export async function computeLines(
         `Line ${i + 1}: discount is larger than the line amount`,
       );
     }
-    const gross = base - input.discountCents;
-    const vat = splitGross(gross, rateBp);
+    const amount = base - input.discountCents;
+    const vat = exclVat ? addVatToNet(amount, rateBp) : splitGross(amount, rateBp);
+    const gross = vat.grossCents;
 
     lines.push({
       productId,
@@ -484,7 +490,7 @@ export async function createInvoice(body: CreateInvoiceBody): Promise<number> {
   if (dueDate < body.issueDate) {
     throw badRequest('BAD_DUE_DATE', 'Due date is before the issue date');
   }
-  const { lines, totals } = await computeLines(body.lines, body.issueDate, language);
+  const { lines, totals } = await computeLines(body.lines, body.issueDate, language, true);
 
   const id = await prisma.$transaction(async (tx) => {
     const number = await nextNumber(tx, 'INVOICE');
@@ -508,6 +514,7 @@ export async function createInvoice(body: CreateInvoiceBody): Promise<number> {
           `${body.issueDate.slice(0, 4)}${String(number).padStart(4, '0')}`,
         ),
         status: 'DRAFT',
+        pricesExclVat: true,
         totalGrossCents: totals.totalGrossCents,
         totalVatCents: totals.totalVatCents,
         totalNetCents: totals.totalNetCents,
@@ -556,7 +563,9 @@ export async function updateInvoice(id: number, body: UpdateInvoiceBody): Promis
   if (dueDate < issueDate) throw badRequest('BAD_DUE_DATE', 'Due date is before the issue date');
   const language: 'EN' | 'FI' = body.language ?? invoice.language;
 
-  const recomputed = body.lines ? await computeLines(body.lines, issueDate, language) : null;
+  const recomputed = body.lines
+    ? await computeLines(body.lines, issueDate, language, invoice.pricesExclVat)
+    : null;
 
   await prisma.$transaction(async (tx) => {
     if (recomputed) {

@@ -131,6 +131,8 @@
     "qty": "Määrä",
     "unitPrice": "À-hinta €",
     "discount": "Alennus €",
+    "unitPriceExclVat": "À-hinta alv 0 % €",
+    "discountExclVat": "Alennus alv 0 % €",
     "vat": "ALV %",
     "labour": "Työ",
     "lineTotal": "Yhteensä",
