@@ -15,6 +15,16 @@ env.WEB_DIST ||= path.join(__dirname, 'web');
 env.UPLOAD_DIR ||= path.join(os.homedir(), 'emotionworks-uploads');
 // "localhost" can resolve to ::1, which cPanel's MySQL users are not granted; 127.0.0.1 is
 if (env.DATABASE_URL) env.DATABASE_URL = env.DATABASE_URL.replace('@localhost:', '@127.0.0.1:');
+// The account may run at most 100 processes/threads in total (CloudLinux nproc). By default
+// Prisma's engine starts one worker thread per CPU core of the (large) shared server and
+// opens 2×cores+1 DB connections, so one app used ~70 and left no room for the deploy cron
+// or SSH. Keep the pools small; both settings are read lazily, so setting them here works,
+// and the migrate/seed child processes inherit them.
+env.TOKIO_WORKER_THREADS ||= '2';
+env.UV_THREADPOOL_SIZE ||= '2';
+if (env.DATABASE_URL && !/[?&]connection_limit=/.test(env.DATABASE_URL)) {
+  env.DATABASE_URL += `${env.DATABASE_URL.includes('?') ? '&' : '?'}connection_limit=5`;
+}
 
 const buildId = fs.readFileSync(path.join(__dirname, 'BUILD_ID'), 'utf8').trim();
 const marker = path.join(__dirname, 'tmp', 'migrated-build');

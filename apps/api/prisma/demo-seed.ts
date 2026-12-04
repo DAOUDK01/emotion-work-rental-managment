@@ -11,6 +11,8 @@ import { addDays, splitGross, todayInHelsinki } from '@emotionfix/shared';
 if (process.env.DATABASE_URL) {
   process.env.DATABASE_URL = process.env.DATABASE_URL.replace('@localhost:', '@127.0.0.1:');
 }
+// small thread pool: the cPanel account has a 100-process/thread limit (see deploy/cpanel/app.cjs)
+process.env.TOKIO_WORKER_THREADS ||= '2';
 const prisma = new PrismaClient();
 const RATE = 2550;
 
