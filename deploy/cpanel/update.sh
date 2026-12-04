@@ -20,8 +20,11 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/deploy)" ] || [ ! -e nod
   fi
   echo "$(date -Is) deploying $(git rev-parse --short origin/deploy)"
   git reset -q --hard origin/deploy
+  # CloudLinux's activate script reads unset variables, so relax `set -u` while it runs
+  set +u
   # shellcheck disable=SC1090
   source "$VENV"
+  set -u
   npm install --omit=dev --no-audit --no-fund --loglevel=error
   npx prisma generate >/dev/null
   # Passenger/LiteSpeed restart; the next request starts the new build (app.cjs migrates first)
