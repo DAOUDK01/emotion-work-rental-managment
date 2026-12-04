@@ -2,10 +2,15 @@
  * DEMO seed: realistic sample data, clearly marked [DEMO], so every screen shows
  * something on a fresh install. Run AFTER db:seed:  pnpm seed:demo
  * Safe to re-run (it first removes previous [DEMO] data it created).
+ * Remove the demo data only (nothing new is added):  pnpm seed:demo --remove
  */
 import { PrismaClient } from '@prisma/client';
 import { addDays, splitGross, todayInHelsinki } from '@emotionfix/shared';
 
+// cPanel's MySQL users are granted on 127.0.0.1, while "localhost" can resolve to ::1
+if (process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = process.env.DATABASE_URL.replace('@localhost:', '@127.0.0.1:');
+}
 const prisma = new PrismaClient();
 const RATE = 2550;
 
@@ -20,9 +25,13 @@ async function main() {
   const oldUnits = await prisma.unit.findMany({ where: { notes: marker } });
   const customerIds = oldCustomers.map((c) => c.id);
   const unitIds = oldUnits.map((u) => u.id);
-  await prisma.payment.deleteMany({ where: { OR: [{ entry: { customerId: { in: customerIds } } }, { entry: { unitId: { in: unitIds } } }] } });
-  await prisma.discountRecord.deleteMany({ where: { OR: [{ entry: { customerId: { in: customerIds } } }, { entry: { unitId: { in: unitIds } } }] } });
-  await prisma.entry.deleteMany({ where: { OR: [{ customerId: { in: customerIds } }, { unitId: { in: unitIds } }] } });
+  // demo entries: linked to a demo customer/unit, or (no customer/unit) described "[DEMO] …"
+  const demoEntry = {
+    OR: [{ customerId: { in: customerIds } }, { unitId: { in: unitIds } }, { description: { startsWith: marker } }],
+  };
+  await prisma.payment.deleteMany({ where: { entry: demoEntry } });
+  await prisma.discountRecord.deleteMany({ where: { entry: demoEntry } });
+  await prisma.entry.deleteMany({ where: demoEntry });
   await prisma.rental.deleteMany({ where: { OR: [{ customerId: { in: customerIds } }, { unitId: { in: unitIds } }] } });
   await prisma.investment.deleteMany({ where: { OR: [{ unitId: { in: unitIds } }, { note: marker }, { expense: { notes: marker } }] } });
   await prisma.stockMovement.deleteMany({ where: { OR: [{ notes: marker }, { product: { category: marker } }] } });
@@ -33,6 +42,10 @@ async function main() {
   await prisma.warrantyClaim.deleteMany({ where: { notes: marker } });
   await prisma.unit.deleteMany({ where: { id: { in: unitIds } } });
   await prisma.customer.deleteMany({ where: { id: { in: customerIds } } });
+  if (process.argv.includes('--remove')) {
+    console.log('Demo data removed (everything marked [DEMO]).');
+    return;
+  }
 
   const [models, holders, methods, categories] = await Promise.all([
     prisma.businessModel.findMany(),
@@ -40,10 +53,19 @@ async function main() {
     prisma.paymentMethod.findMany(),
     prisma.expenseCategory.findMany(),
   ]);
-  const model = (code: string) => models.find((m) => m.code === code)!.id;
-  const holder = (name: string) => holders.find((h) => h.name === name)!.id;
-  const method = (name: string) => methods.find((m) => m.name === name)!.id;
-  const category = (nameEn: string) => categories.find((c) => c.nameEn === nameEn)!.id;
+  const need = <T extends { id: number }>(row: T | undefined, what: string): number => {
+    if (!row) throw new Error(`Demo seed needs ${what} — run the base seed first`);
+    return row.id;
+  };
+  const model = (code: string) => need(models.find((m) => m.code === code), `business model ${code}`);
+  const holder = (name: string) => need(holders.find((h) => h.name === name), `money holder "${name}"`);
+  const method = (name: string) => need(methods.find((m) => m.name === name), `payment method "${name}"`);
+  const category = (nameEn: string) => need(categories.find((c) => c.nameEn === nameEn), `expense category "${nameEn}"`);
+  // check every lookup up front so a missing one fails before anything is written
+  ['RENTAL', 'REPAIR', 'SPARE_PARTS', 'UNIT_SALES'].forEach(model);
+  ['Ahmed', 'Salman', 'Company Account', 'Cash'].forEach(holder);
+  ['Cash', 'Bank transfer', 'MobilePay', 'Card'].forEach(method);
+  ['Rent', 'Tools', 'Spare parts (stock)', 'Accounting', 'Marketing', 'Utilities'].forEach(category);
 
   // ---- customers ----
   const mkCustomer = (data: { name: string; type?: 'INDIVIDUAL' | 'BUSINESS'; businessId?: string; email?: string; language?: 'EN' | 'FI' }) =>
@@ -175,7 +197,7 @@ async function main() {
   ];
   for (const [day, cat, desc, vendor, gross, paidBy, receipt] of expensePlan) {
     const reclaim = receipt ? Math.round((gross * RATE) / (10000 + RATE)) : 0;
-    const paidByHolder = holders.find((h) => h.name === paidBy)!;
+    const paidByHolder = holders.find((h) => h.id === holder(paidBy))!;
     const expense = await prisma.expense.create({
       data: {
         expenseDate: d(day), categoryId: category(cat), description: desc, vendor,
@@ -222,7 +244,10 @@ async function main() {
         priceCents: price - Math.round((price * RATE) / (10000 + RATE)), vatRateBp: RATE, trackStock: track, reorderLevel: track ? 5 : 0, location: 'A1',
       },
     });
-    if (ean) await prisma.productBarcode.create({ data: { productId: product.id, barcode: ean, type: 'EAN13' } });
+    // skip the sample barcode if a real product already uses it
+    if (ean && !(await prisma.productBarcode.findUnique({ where: { barcode: ean } }))) {
+      await prisma.productBarcode.create({ data: { productId: product.id, barcode: ean, type: 'EAN13' } });
+    }
     if (track && stock > 0) {
       await prisma.stockMovement.create({
         data: { productId: product.id, type: 'IMPORT', qty: stock, unitCostCents: cost || null, notes: marker },

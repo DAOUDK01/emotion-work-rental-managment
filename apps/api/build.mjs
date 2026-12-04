@@ -1,7 +1,7 @@
 // Production build: bundle the API (and the shared workspace package) with esbuild.
 // Everything from node_modules stays external; @emotionfix/shared is aliased to its
 // TypeScript source so it compiles into the bundle. The base seed is bundled too
-// (dist/seed.js), so hosts without tsx or the monorepo (cPanel) can run it.
+// (dist/seed.js, plus the optional dist/demo-seed.js), so hosts without tsx or the monorepo (cPanel) can run it.
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -34,4 +34,10 @@ await build({
   entryPoints: [path.join(here, 'prisma/seed.ts')],
   outfile: path.join(here, 'dist/seed.js'),
 });
-console.log('API build complete: dist/index.js, dist/seed.js');
+// optional [DEMO] sample data — run on cPanel via the app's "Run JS script" menu
+await build({
+  ...common,
+  entryPoints: [path.join(here, 'prisma/demo-seed.ts')],
+  outfile: path.join(here, 'dist/demo-seed.js'),
+});
+console.log('API build complete: dist/index.js, dist/seed.js, dist/demo-seed.js');

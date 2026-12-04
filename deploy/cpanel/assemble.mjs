@@ -44,6 +44,11 @@ fs.writeFileSync(
       private: true,
       type: 'module',
       engines: { node: '>=20' },
+      // listed in cPanel → Setup Node.js App → "Run JS script" (runs with the app's env vars)
+      scripts: {
+        'demo-data-add': 'node dist/demo-seed.js',
+        'demo-data-remove': 'node dist/demo-seed.js --remove',
+      },
       dependencies,
     },
     null,
