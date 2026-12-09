@@ -3,8 +3,14 @@ name: Build cPanel bundle
 # Every push to main rebuilds the `deploy` branch: a prebuilt, self-contained copy of the
 # app (deploy/cpanel/assemble.mjs). The cPanel cron job (deploy/cpanel/update.sh) pulls
 # it every 5 minutes, installs dependencies and restarts the Node.js app.
+#
+# It runs only after CI has passed for a push to main, so a commit that fails lint, typecheck,
+# tests or build never reaches production (the app applies new migrations when it starts).
+# "Run workflow" (manual) builds the latest main without waiting for CI — for emergencies.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -17,9 +23,18 @@ concurrency:
 
 jobs:
   bundle:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    env:
+      # the commit CI tested (for a manual run: the tip of the chosen branch)
+      BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_SHA }}
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.9
@@ -32,7 +47,7 @@ jobs:
       - name: Build
         run: pnpm --filter @emotionfix/api db:generate && pnpm build
       - name: Assemble bundle
-        run: node deploy/cpanel/assemble.mjs "$RUNNER_TEMP/bundle" "$GITHUB_SHA"
+        run: node deploy/cpanel/assemble.mjs "$RUNNER_TEMP/bundle" "$BUILD_SHA"
       - name: Push the deploy branch
         working-directory: ${{ runner.temp }}/bundle
         run: |
@@ -40,5 +55,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "cPanel bundle for ${GITHUB_SHA::7}"
+          git commit -q -m "cPanel bundle for ${BUILD_SHA::7}"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" deploy
