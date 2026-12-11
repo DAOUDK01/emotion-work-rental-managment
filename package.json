@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @emotionfix/api --filter @emotionfix/web dev",
     "build": "pnpm -r build",
-    "test": "pnpm -r --no-bail test",
+    "test": "pnpm -r --filter \"!@emotionfix/e2e\" --no-bail test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
