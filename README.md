@@ -113,13 +113,16 @@ your VPS snapshot schedule.
 
 ## Production deployment (cPanel shared hosting) — current live setup
 
-https://emotionworksoy.com runs on the Sky Host cPanel account as one Node.js app (CloudLinux
+The ERP runs on https://erp.emotionworksoy.com, on the Sky Host cPanel account, as one Node.js app (CloudLinux
 "Setup Node.js App", Node 20, application root `~/emotionworks`, startup file `app.cjs`): the API
 also serves the built web app (`WEB_DIST`). Database: MariaDB 10.11 on the same server.
+The main domain https://emotionworksoy.com is the public website (`apps/site`, static HTML in
+`~/public_html`).
 
 - **Deploys:** every push to `main` runs `.github/workflows/deploy-cpanel.yml`, which builds the
   app and force-pushes a ready-to-run copy to the `deploy` branch. A cPanel cron job (every
-  5 minutes) runs `deploy/cpanel/update.sh`: pulls `deploy`, `npm install`, restarts the app, and
+  5 minutes) runs `deploy/cpanel/update.sh`: pulls `deploy`, `npm install`, restarts the app, copies
+  the website into `~/public_html` (only once the Node.js app no longer runs on the main domain), and
   pings `/api/health` so the app and its scheduled jobs stay awake. Log: `~/emotionworks-deploy.log`.
 - **App variables** (cPanel → Setup Node.js App): `DATABASE_URL`
   (`mysql://<db user>:<password>@localhost:3306/<database>`), `JWT_SECRET`, `CORS_ORIGINS`. `app.cjs`
@@ -155,7 +158,9 @@ Integrations are optional and off until configured:
 
 ```
 apps/api        Express API, Prisma schema/migrations/seeds, jobs, PDF/Excel, Excel import
-apps/web        React app (Vite, Tailwind, i18next EN/FI, Recharts)
+apps/web        React app (Vite, Tailwind, i18next EN/FI, Recharts) — the ERP, erp.emotionworksoy.com
+apps/site       public website, emotionworksoy.com: static EN/FI pages built by build.mjs; prices in
+                prices.json, texts in content.mjs (pnpm --filter @emotionfix/site dev to preview)
 packages/shared money & VAT engine, dates/ISO weeks, growth, payback, Finnish reference
                 numbers, barcode helpers, WhatsApp parser — one implementation, fully tested
 e2e             Playwright flows

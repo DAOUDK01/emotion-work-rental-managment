@@ -1,0 +1,15 @@
+{
+  "_help": "Prices in euros, VAT included (numbers, e.g. 49 or 12.5). null shows \"Ask us\" on the site. Rebuild with: pnpm --filter @emotionfix/site build",
+  "rentals": {
+    "ebikeWeek": null,
+    "ebikeMonth": null,
+    "scooterWeek": null,
+    "scooterMonth": null
+  },
+  "repairs": {
+    "diagnosis": null,
+    "labourHour": null,
+    "tyreChange": null,
+    "brakePads": null
+  }
+}

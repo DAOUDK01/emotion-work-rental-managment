@@ -9,7 +9,8 @@ set -euo pipefail
 
 APP="$HOME/emotionworks"
 VENV="$HOME/nodevenv/emotionworks/20/bin/activate"
-SITE="https://emotionworksoy.com"
+ERP="https://erp.emotionworksoy.com"
+WEB_ROOT="$HOME/public_html" # emotionworksoy.com: the public website (apps/site)
 cd "$APP"
 
 # The account allows 100 processes/threads in total and the running app already uses some:
@@ -41,4 +42,20 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/deploy)" ] || [ ! -e nod
   echo "$(date -Is) deployed $(cat BUILD_ID)"
 fi
 
-curl -s -o /dev/null --max-time 60 "$SITE/api/health" || true
+# Public website → ~/public_html, whenever the bundle has a newer one. Never while the ERP
+# still runs on the main domain (cPanel's Passenger block in public_html/.htaccess):
+# moving the Node.js app to erp.emotionworksoy.com in cPanel removes that block.
+if [ -d site ] && [ "$(cat BUILD_ID)" != "$(cat "$WEB_ROOT/.site-build" 2>/dev/null || true)" ]; then
+  if grep -qs PassengerAppRoot "$WEB_ROOT/.htaccess"; then
+    [ -f tmp/site-waiting ] || { echo "$(date -Is) website waiting: the ERP still runs on the main domain"; mkdir -p tmp; touch tmp/site-waiting; }
+  else
+    mkdir -p "$WEB_ROOT"
+    cp -R site/. "$WEB_ROOT/"
+    cp BUILD_ID "$WEB_ROOT/.site-build"
+    rm -f tmp/site-waiting
+    echo "$(date -Is) website installed $(cat BUILD_ID)"
+  fi
+fi
+
+# keep the app (and its scheduled jobs) awake; before the move it still answers on the main domain
+curl -s -o /dev/null --max-time 60 "$ERP/api/health" || curl -s -o /dev/null --max-time 60 "https://emotionworksoy.com/api/health" || true

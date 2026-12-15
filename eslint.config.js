@@ -28,6 +28,11 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
+    // public website's browser script (apps/site)
+    files: ['apps/site/static/**/*.js'],
+    languageOptions: { globals: { document: 'readonly', window: 'readonly', HTMLAnchorElement: 'readonly' } },
+  },
+  {
     // CommonJS files (deploy/cpanel/app.cjs — Passenger loads the startup file with require())
     files: ['**/*.cjs'],
     languageOptions: {

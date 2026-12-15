@@ -21,6 +21,8 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 copy(path.join(api, 'dist'), 'dist');
 copy(path.join(root, 'apps/web/dist'), 'web');
+// public website for the main domain; update.sh copies it into ~/public_html
+copy(path.join(root, 'apps/site/dist'), 'site');
 copy(path.join(api, 'prisma/schema.prisma'), 'prisma/schema.prisma');
 copy(path.join(api, 'prisma/migrations'), 'prisma/migrations');
 copy(path.join(root, 'deploy/cpanel/app.cjs'), 'app.cjs');
