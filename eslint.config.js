@@ -30,7 +30,9 @@ export default tseslint.config(
   {
     // public website's browser script (apps/site)
     files: ['apps/site/static/**/*.js'],
-    languageOptions: { globals: { document: 'readonly', window: 'readonly', HTMLAnchorElement: 'readonly' } },
+    languageOptions: {
+      globals: { document: 'readonly', window: 'readonly', requestAnimationFrame: 'readonly', IntersectionObserver: 'readonly', Element: 'readonly', setTimeout: 'readonly' },
+    },
   },
   {
     // CommonJS files (deploy/cpanel/app.cjs — Passenger loads the startup file with require())
