@@ -140,7 +140,7 @@ function layout(lang, slug, { title, description, body }) {
 <meta property="og:image" content="${company.siteUrl}/img/${photos.hero.file}.webp">
 <meta property="og:locale" content="${L.locale}">
 <meta name="theme-color" content="#0a0a0a">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=${BUILD}" type="image/svg+xml">
 <link rel="preload" href="/fonts/barlow-900i.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css?v=${BUILD}">
 <script src="/assets/boot.js?v=${BUILD}"></script>
