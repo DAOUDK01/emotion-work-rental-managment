@@ -1,0 +1,33 @@
+{
+  "name": "emotionworks-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "demo-data-add": "node dist/demo-seed.js",
+    "demo-data-remove": "node dist/demo-seed.js --remove"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "bcryptjs": "2.4.3",
+    "bwip-js": "4.11.4",
+    "cookie-parser": "1.4.7",
+    "cors": "2.8.6",
+    "dotenv": "16.6.1",
+    "exceljs": "4.4.0",
+    "express": "4.22.3",
+    "express-rate-limit": "7.5.1",
+    "googleapis": "144.0.0",
+    "helmet": "8.3.0",
+    "jsonwebtoken": "9.0.3",
+    "multer": "1.4.5-lts.2",
+    "nodemailer": "6.10.1",
+    "pdfmake": "0.2.23",
+    "pino": "9.14.0",
+    "pino-http": "10.5.0",
+    "prisma": "6.19.3",
+    "zod": "3.25.76"
+  }
+}
