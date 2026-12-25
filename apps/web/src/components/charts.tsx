@@ -39,6 +39,8 @@ export const CHART = {
  *  theme tokens so they stay readable in dark mode. Other colours pass through unchanged. */
 const LEGACY: Record<string, string> = {
   '#0b2545': CHART.navy,
+  '#0a0a0a': CHART.navy,
+  '#ff7900': CHART.teal,
   '#2a9d8f': CHART.teal,
   '#6b5bd2': CHART.purple,
   '#e76f51': CHART.orange,
@@ -243,7 +245,7 @@ export function GrowthBars({
             offset={20}
             formatter={(val: number | null) => (val === null ? '' : nb(fmtGrowth(val)))}
             style={{ fontSize: 10.5, fontWeight: 700 }}
-            fill={CHART.teal}
+            fill={CHART.grey}
           />
         </Bar>
       </BarChart>

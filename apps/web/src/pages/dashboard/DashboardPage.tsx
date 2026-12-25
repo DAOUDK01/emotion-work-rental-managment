@@ -257,7 +257,7 @@ export default function DashboardPage() {
       {/* page header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-accent">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground dark:text-accent">
             {t('header.eyebrow')}
           </p>
           <h1 className="mt-1 text-[1.6rem] font-semibold leading-tight tracking-tight">

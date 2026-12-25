@@ -121,7 +121,7 @@ function initials(name: string | undefined): string {
 function BrandMark({ companyName, subtitle }: { companyName: string; subtitle: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[hsl(var(--sidebar-active))] to-[hsl(199_89%_48%)] text-white shadow-[0_6px_16px_-6px_hsl(var(--sidebar-active)/0.7)]">
+      <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[hsl(var(--sidebar-active))] text-black shadow-[0_6px_16px_-6px_hsl(var(--sidebar-active)/0.7)]">
         <Zap className="h-[1.1rem] w-[1.1rem]" strokeWidth={2.5} />
       </span>
       <div className="min-w-0">

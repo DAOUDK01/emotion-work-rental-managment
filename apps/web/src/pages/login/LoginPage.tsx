@@ -46,11 +46,11 @@ export default function LoginPage() {
   });
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[hsl(var(--sidebar))] via-[hsl(218_60%_16%)] to-[hsl(212_70%_24%)] p-4">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-black via-[hsl(0_0%_7%)] to-[hsl(28_60%_16%)] p-4">
       <Card className="w-full max-w-sm p-6 shadow-2xl">
         <div className="mb-5 text-center">
-          <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-accent/15">
-            <Bike className="h-6 w-6 text-accent" />
+          <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-accent">
+            <Bike className="h-6 w-6 text-accent-foreground" />
           </div>
           <h1 className="text-lg font-bold">{t('login.title')}</h1>
           <p className="text-xs text-muted-foreground">{t('login.subtitle')}</p>
@@ -65,7 +65,7 @@ export default function LoginPage() {
           {error ? (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">{error}</p>
           ) : null}
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" variant="accent" className="w-full" disabled={isSubmitting}>
             {t('login.submit')}
           </Button>
         </form>

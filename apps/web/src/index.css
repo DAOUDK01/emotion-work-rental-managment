@@ -4,93 +4,95 @@
 
 /*
  * EmotionFix design tokens. Values are HSL triplets ("H S% L%") so Tailwind can add alpha.
- * Brand: deep ink navy (trust, accounting) + electric teal (e-mobility). Charts use the
- * --chart-* series; profit/loss stay green/red everywhere (house rule).
+ * Colours match the public website: orange #FF7900 (28.5 100% 50%), black and white. Orange
+ * always carries black text, and is not used for small text on white (too little contrast).
+ * The token names "navy" and "teal" are historical: they now hold black and orange. Charts use
+ * the --chart-* series; profit/loss stay green/red everywhere (house rule).
  */
 @layer base {
   :root {
-    --background: 220 27% 97.5%;
-    --foreground: 222 47% 11%;
+    --background: 0 0% 97%;
+    --foreground: 0 0% 7%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --surface: 220 24% 95.5%;
-    --primary: 218 64% 20%;
+    --card-foreground: 0 0% 7%;
+    --surface: 0 0% 95.5%;
+    --primary: 0 0% 4%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 20% 94.5%;
-    --secondary-foreground: 222 40% 16%;
-    --muted: 220 22% 95%;
-    --muted-foreground: 220 10% 43%;
-    --accent: 171 78% 34%;
-    --accent-foreground: 0 0% 100%;
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 0 0% 10%;
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 28.5 100% 50%;
+    --accent-foreground: 0 0% 4%;
     --destructive: 357 72% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 17% 90%;
-    --input: 220 15% 85%;
-    --ring: 171 78% 34%;
-    --shadow: 222 47% 11%;
+    --border: 0 0% 89%;
+    --input: 0 0% 80%;
+    --ring: 28.5 100% 50%;
+    --shadow: 0 0% 4%;
 
     --profit: 152 65% 32%;
     --loss: 357 72% 48%;
-    --warning: 33 92% 44%;
+    --warning: 30 95% 32%;
     --info: 205 85% 42%;
-    --navy: 218 64% 20%;
-    --teal: 171 78% 34%;
+    --navy: 0 0% 4%;
+    --teal: 28.5 100% 50%;
 
-    --chart-1: 222 62% 30%;
-    --chart-2: 171 70% 38%;
-    --chart-3: 252 62% 60%;
-    --chart-4: 30 92% 55%;
-    --chart-5: 199 84% 48%;
-    --chart-6: 340 72% 56%;
-    --chart-grid: 220 16% 90%;
+    --chart-1: 0 0% 12%;
+    --chart-2: 28.5 100% 50%;
+    --chart-3: 0 0% 46%;
+    --chart-4: 24 90% 36%;
+    --chart-5: 0 0% 66%;
+    --chart-6: 30 95% 70%;
+    --chart-grid: 0 0% 90%;
 
-    --sidebar: 222 47% 11%;
-    --sidebar-foreground: 220 30% 96%;
-    --sidebar-muted: 220 14% 64%;
-    --sidebar-border: 222 32% 19%;
-    --sidebar-active: 171 72% 46%;
+    --sidebar: 0 0% 4%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-muted: 0 0% 68%;
+    --sidebar-border: 0 0% 14%;
+    --sidebar-active: 28.5 100% 50%;
   }
   .dark {
-    --background: 224 33% 6.5%;
-    --foreground: 214 32% 92%;
-    --card: 223 29% 10%;
-    --card-foreground: 214 32% 92%;
-    --surface: 223 26% 13%;
-    --primary: 213 94% 68%;
-    --primary-foreground: 224 45% 9%;
-    --secondary: 223 22% 16%;
-    --secondary-foreground: 214 30% 90%;
-    --muted: 223 22% 14%;
-    --muted-foreground: 218 13% 64%;
-    --accent: 170 68% 44%;
-    --accent-foreground: 224 45% 8%;
+    --background: 0 0% 4%;
+    --foreground: 0 0% 95%;
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 95%;
+    --surface: 0 0% 11%;
+    --primary: 28.5 100% 50%;
+    --primary-foreground: 0 0% 4%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 93%;
+    --muted: 0 0% 13%;
+    --muted-foreground: 0 0% 66%;
+    --accent: 28.5 100% 50%;
+    --accent-foreground: 0 0% 4%;
     --destructive: 357 78% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 223 20% 18%;
-    --input: 223 18% 24%;
-    --ring: 170 68% 46%;
-    --shadow: 228 60% 2%;
+    --border: 0 0% 17%;
+    --input: 0 0% 26%;
+    --ring: 28.5 100% 50%;
+    --shadow: 0 0% 0%;
 
     --profit: 152 58% 50%;
     --loss: 357 85% 66%;
     --warning: 38 92% 58%;
     --info: 203 90% 64%;
-    --navy: 213 85% 62%;
-    --teal: 170 68% 48%;
+    --navy: 28.5 100% 50%;
+    --teal: 28.5 100% 50%;
 
-    --chart-1: 213 90% 66%;
-    --chart-2: 170 66% 48%;
-    --chart-3: 252 80% 74%;
-    --chart-4: 32 94% 62%;
-    --chart-5: 195 85% 60%;
-    --chart-6: 340 80% 68%;
-    --chart-grid: 223 20% 18%;
+    --chart-1: 0 0% 90%;
+    --chart-2: 28.5 100% 50%;
+    --chart-3: 0 0% 58%;
+    --chart-4: 30 95% 72%;
+    --chart-5: 0 0% 40%;
+    --chart-6: 22 85% 42%;
+    --chart-grid: 0 0% 17%;
 
-    --sidebar: 225 36% 5%;
-    --sidebar-foreground: 214 32% 94%;
-    --sidebar-muted: 218 13% 60%;
-    --sidebar-border: 223 26% 13%;
-    --sidebar-active: 170 68% 50%;
+    --sidebar: 0 0% 2.5%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-muted: 0 0% 66%;
+    --sidebar-border: 0 0% 13%;
+    --sidebar-active: 28.5 100% 50%;
   }
   html,
   body,

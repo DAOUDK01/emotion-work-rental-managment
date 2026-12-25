@@ -179,10 +179,10 @@ export function ModelDialog({ open, row, onClose }: DialogProps<VocabModel>) {
                 type="color"
                 aria-label={t('lists.pickColor')}
                 className="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-input bg-card p-1"
-                value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#0b2545'}
+                value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : '#0a0a0a'}
                 onChange={(e) => setValue('color', e.target.value, { shouldDirty: true, shouldValidate: true })}
               />
-              <Input placeholder="#0b2545" className="font-mono" {...register('color')} />
+              <Input placeholder="#0a0a0a" className="font-mono" {...register('color')} />
             </div>
           </Field>
           <Field label={t('lists.sortOrder')} error={errors.sortOrder?.message} hint={t('lists.sortOrderHint')}>
