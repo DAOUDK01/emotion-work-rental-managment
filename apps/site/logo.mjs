@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const ORANGE = '#ff6b00';
+export const ORANGE = '#ff7900';
 
 const SKEW = 0.22; // the logos lean forward; x' = x + (baseline - y) * SKEW
 const skew = (pts, base = 52) => pts.map(([x, y]) => [x + (base - y) * SKEW, y]);

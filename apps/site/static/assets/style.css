@@ -7,7 +7,7 @@
 @font-face { font-family: Barlow; font-style: italic; font-weight: 900; font-display: swap; src: url('/fonts/barlow-900i.woff2') format('woff2'); }
 
 :root {
-  --orange: #ff6b00;
+  --orange: #ff7900;
   --orange-2: #ff8a2b;
   --orange-dark: #d45700;
   --black: #0a0a0a;
