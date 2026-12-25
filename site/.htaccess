@@ -1,0 +1,37 @@
+# emotionworksoy.com — public website (static). Installed into ~/public_html by
+# deploy/cpanel/update.sh. The ERP runs on erp.emotionworksoy.com.
+
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # HTTPS and no www
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteRule ^ https://emotionworksoy.com%{REQUEST_URI} [L,R=301]
+
+  # The ERP moved to its own subdomain: old API links and bookmarks follow it.
+  # (307 keeps POST requests as POST; Meta's WhatsApp webhook must still be updated
+  # to the new URL, because webhooks do not follow redirects.)
+  RewriteRule ^api/privacy/?$ /privacy/ [L,R=301]
+  RewriteRule ^api/(.*)$ https://erp.emotionworksoy.com/api/$1 [L,R=307]
+  # ERP pages (not /rentals: that is a website page here)
+  RewriteRule ^(login|cash|claims|contracts|customers|entry|expenses|inventory|invoices|partners|pos|reports|settings|units|vat|whatsapp)(/.*)?$ https://erp.emotionworksoy.com/$1$2 [L,R=302]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+  <FilesMatch "\.(css|js|svg|webp|woff2)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
